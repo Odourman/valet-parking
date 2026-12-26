@@ -175,13 +175,25 @@ ChromaLast
      if 5<=j<11:cells[13]='1'
      bits=''.join(cells);fg=0x46;core=[60,126,255,219,219,255,126,60]
     if 16<=i<=21:
-     # Ponzo corridor: paired perspective guides converge at the upper end.
-     # Logical targets have identical eight-clock widths and six-raster height.
-     y=(i-16)*20+j
-     u=14-y//11
-     bits=('0'*u+'11'+'0'*20)[:20]
-     fg=0x96
-     core=[0,255,255,255,255,255,255,0]
+     # Four-color, scanline-separated junction marks. A single TIA PF
+     # cannot color alternate neighboring crosses independently.
+     k=(i-16)%3
+     cells=['0']*20
+     fg=0x68
+     if 2<=j<=13:
+      for u in range(4,20):
+       cells[u]=str(((u-4)//2+k)&1)
+     else:
+      # Red and pale crosses staggered across the real band gap.
+      # Their tiny 4-clock stems are aligned to the check vertices.
+      fg=0x46 if j<2 else 0x0c
+      parity=k if j<2 else k^1
+      for u in range(5,20,2):
+       if (u//2)&1==parity:
+        cells[u]='1'
+        if j in (1,14) and u+1<20:cells[u+1]='1'
+     bits=''.join(cells)
+     core=[0,255,255,255,255,255,255,0] if i<19 else [0]*8
     vals.append(pf(bits)+[core[j-4] if i and 4<=j<12 else 0,bg,fg])
    table_rows.append(vals)
   for group,styles in [('Lo',range(16)),('Hi',range(16,24))]:
