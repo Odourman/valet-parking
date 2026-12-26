@@ -126,13 +126,13 @@ Miss
  jmp NextBand
  ds 4,$ea ; keep ShipPos loop on one page, skipped by both control paths
 EndBands
- lda #$15
+ lda #$10
  sta $05
  lda shipcolor
  sta $07
  lda ship
  sec
- sbc #27
+ sbc #23
  sta temp
  sta $2c
  lda (bolt),y
@@ -161,18 +161,24 @@ ShipPos
  sta $1d
  dey
 Bay
+ ; The side spider can be at x=0: both GRP writes must precede visible beam.
+ ; Preload next scanline art before WSYNC. Keep Y indexing and collision epoch unchanged.
  ldx Ground-1,y
+ dey
+ lda Craft,y
+ sta temp2
+ lda (alien),y
+ iny
  sta $02
+ sta $1b
+ lda temp2
+ sta $1c
  stx $09
  lda (bolt),y
  sta $1d
  dey
  lda (drop),y
  sta $1e
- lda Craft,y
- sta $1c
- lda (alien),y
- sta $1b
  cpy #0
  bne Bay
  sta $02
@@ -307,10 +313,9 @@ ChromaEnd
  jmp EndBands
 
 Craft
- ; 2x width. Two tires, chassis, side windows, roof and tall cannon.
- ; Bottom-up: right-facing side profile. Muzzle centered above the roof.
- byte 0,0,0,0,0,0,$42,$66,$7E,$FF,$FF,$7E,$6A,$2A,$3C,$18,$18,$18,$18,$3C
- ds 44,0
+ ; Front-facing goldfish, broad open mouth, swept fins, tapered body and broad forked tail.
+ byte $00,$00,$00,$00,$00,$00,$e7,$e7,$ff,$7e,$3c,$18,$3c,$3c,$7e,$7e,$bd,$ff,$ff,$7e,$5e,$7e,$ff,$c3,$66,$3c
+ ds 38,0
 Ground
  byte 0,0,0,0,0,$86
  ds 58,0

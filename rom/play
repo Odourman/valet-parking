@@ -47,6 +47,9 @@ NewGame
  sta lastup
  sta follow
  sta pattern
+ lda tick
+ and #1
+ sta spiderSide
  lda #1
  sta state
  sta oldfire
@@ -237,7 +240,7 @@ CanFire
  clc
  adc #6
  sta sx
- lda #20
+ lda #26
  sta shot
  lda #12
  sta delay
@@ -296,50 +299,43 @@ NoRain
  ldx #2
  jsr ThreatSound
 NoFollow
+ ; Side-running spider: chase during the upper descent, commit before reaching the fish.
  lda dy
  beq Threat
- dec dy
- lda wave
- cmp #4
- bne NormalDiveSpeed
- lda count
- cmp #4
- bcc DiveTrack
-NormalDiveSpeed
+ inc spiderAge
+ lda spiderAge
+ cmp #8
+ bcc SpiderSeek
+ lda dy
+ cmp #35
+ bcc SpiderCommit
  lda tick
  and #1
- bne Threat
-DiveTrack
- lda wave
- cmp #2
- bne Track
- lda clock
- and #16
- beq DriftLeft
+ bne SpiderSeek
+ dec dy
+SpiderSeek
+ ldx wave
+ lda ship
+ clc
+ adc SpiderAim,x
+ sta temp
+ lda SpiderSpeed,x
+ tax
+SpiderStep
  lda dx
- cmp #122
- bcs Threat
- inc dx
- jmp Threat
-DriftLeft
- lda dx
- cmp #44
- bcc Threat
+ cmp temp
+ beq Threat
+ bcc SpiderRight
  dec dx
- jmp Threat
-Track
- lda dy
- cmp #30
- bcc Threat
- lda dx
- cmp ship
- bcc Pursue
- cmp #44
- bcc Threat
- dec dx
- jmp Threat
-Pursue
+ jmp SpiderNext
+SpiderRight
  inc dx
+SpiderNext
+ dex
+ bne SpiderStep
+ jmp Threat
+SpiderCommit
+ dec dy
 Threat
  dec attack
  beq AttackNow
@@ -355,7 +351,9 @@ AttackNow
 FreeThreat
  ldx source
  lda live,x
- beq Reload
+ bne LiveSource
+ jmp Reload
+LiveSource
  ; Form a pattern of visible separate threats. At most one of each.
  inc pattern
  lda wave
@@ -372,6 +370,7 @@ FreeThreat
 DriftPattern
  lda pattern
  and #3
+ cmp #1 ; first Drift attack is a side spider, then three rains
  beq DiveNow
  bne RainNow
 PhantomPattern
@@ -410,16 +409,21 @@ RainNow
  jsr ThreatSound
  jmp Reload
 DiveNow
- ldx source
- lda nx,x
- clc
- adc #24
- cmp #43
- bcs Wide
- lda #45
-Wide
+ ; Alternate from actual visible left/right screen edge. No interior spawn.
+ lda spiderSide
+ eor #1
+ sta spiderSide
+ beq SpiderSpawnLeft
+ ldx wave
+ lda SpiderRightEdge,x
+ bne SpiderSpawn
+SpiderSpawnLeft
+ lda #0
+SpiderSpawn
  sta dx
- lda #49
+ lda #0
+ sta spiderAge
+ lda #48
  sta dy
  lda #14
  ldx #7
@@ -523,6 +527,12 @@ WaveTone
  byte 6,7,9,12,3
 Tempo
  byte 112,101,108,92,75
+SpiderSpeed
+ byte 3,3,4,3,4
+SpiderAim
+ byte $ff,4,$ff,4,$ff
+SpiderRightEdge
+ byte 143,152,143,152,143
 Score
  sed
  clc

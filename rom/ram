@@ -63,3 +63,8 @@ driftPhaseHi = $e3
 
 phantomPtr=$e4
 phantomSecond=$e6
+
+; Spider side alternates; GAME ONLY, seed from human start tick.
+spiderSide=$e8
+
+spiderAge=$e9 ; controller-update age; entry clip and horizontal introduction
