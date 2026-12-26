@@ -78,8 +78,8 @@ NextBand
  sec
  sta $02
  sta $1d
- bit temp
- nop
+ lda (alien),y
+ sta $1b
  lda nx,x
 Position
  sbc #15
@@ -89,13 +89,15 @@ Position
  asl
  asl
  asl
- sta $21
  sta $11
+ sta $21
  sta $02
  sta $2a
  dey
  lda (bolt),y
  sta $1d
+ lda (alien),y
+ sta $1b
  dey
  lda style,x
  tax
@@ -126,32 +128,31 @@ Miss
  jmp NextBand
  ds 4,$ea ; keep ShipPos loop on one page, skipped by both control paths
 EndBands
- lda #$15
+ lda #$10
  sta $05
  lda shipcolor
  sta $07
  lda ship
  sec
- sbc #28
+ sbc #23
  sta temp
  sta $2c
  lda (bolt),y
  sec
  sta $02
  sta $1d
- lda reserved81 ; invariant zero, same cycles as BIT/BIT
+ lda #0
  sta $09
+ lda (alien),y
+ sta $1b
  lda temp
 ShipPos
  sbc #15
  bcs ShipPos
- eor #7
- asl
- asl
- asl
- asl
- sta $21
+ tax
+ lda FineMotionFast-$f1,x
  sta $11
+ sta $21
  sta $02
  sta $2a
  lda #0
@@ -159,16 +160,20 @@ ShipPos
  dey
  lda (bolt),y
  sta $1d
+ lda (alien),y
+ sta $1b
  dey
 Bay
- ; The side spider can be at x=0: both GRP writes must precede visible beam.
+ ; Both player and enemy-shot graphics are preloaded before WSYNC.
  ; Preload next scanline art before WSYNC. Keep Y indexing and collision epoch unchanged.
  ldx Ground-1,y
+ lda (alien),y
+ sta spriteTemp
  dey
  lda Craft,y
  sta temp2
- lda (alien),y
  iny
+ lda spriteTemp
  sta $02
  sta $1b
  lda temp2
@@ -192,11 +197,6 @@ Bay
  sta $1d
  sta $1e
  sta $2b
- bit $00
- bvc NoDive
- lda #7
- sta hit
-NoDive
  lda $07
  and #$80
  sta danger
@@ -206,29 +206,33 @@ NoDive
  sta danger
  jmp jump0
 ChromaBand
+ lda #$2e
+ sta $07
  ldx band
  jmp ChromaStart
+ChromaHandoffStub
+ jmp ChromaHandoff
+ChromaEndStub
+ jmp ChromaEnd
 ChromaGap19
- ; r19: draw a real optical row whenever inside a motif.
+ ; Preload after compact hit recording, then update P0 early.
+ lda (alien),y
  sta $02
  sta $2a
+ sta $1b
  lda (bolt),y
  sta $1d
  cpx #3
- bne ChromaNotHandoff
- jmp ChromaHandoff
-ChromaNotHandoff
+ beq ChromaHandoffStub
  cpx #6
- bne ChromaGapDraw
- jmp ChromaEnd
+ beq ChromaEndStub
 ChromaGapDraw
  lda (phantomPtr),y
  sta $0f
- lda #$c8
- and quiet
+ lda temp2
  sta $08
  dey
- nop
+ bit temp
  nop
  nop
  nop
@@ -243,30 +247,28 @@ ChromaStart
  sta $02
  sta $2a
  sta $1d
- nop
+ lda (alien),y
+ sta $1b
  lda nx,x
 ChromaPosition
  sbc #15
  bcs ChromaPosition
- eor #7
- asl
- asl
- asl
- asl
- sta $21
+ tax
+ lda FineMotion-$f1,x
  sta $11
- lda ink,x ; same band, P1 art still zero during positioning
- sta $07
+ sta $21
+ ldx band
  sta $2c
  sta $02
  sta $2a
  dey
  lda (bolt),y
  sta $1d
+ lda (alien),y
+ sta $1b
  lda (phantomPtr),y
  sta $0f
- lda #$c8
- and quiet
+ lda temp2
  sta $08
  dey
  lda style,x
@@ -274,29 +276,27 @@ ChromaPosition
  sta $2b ; after real HMOVE, clear all motion latches
 @chromarows
  ; r18: retain the animated backdrop through the first inter-band gap.
+ lda (alien),y
  sta $02
  sta $2a
+ sta $1b
  lda (bolt),y
  sta $1d
  lda (phantomPtr),y
  sta $0f
- lda #$c8
- and quiet
+ lda temp2
  sta $08
  dey
  lda #0
  sta $1c
  sta $2b
- bit $00
- bpl ChromaMiss
- lda band
- clc
- adc #1
- sta hit
-ChromaMiss
  ldx band
  inx
  stx band
+ bit $00
+ bpl ChromaMiss
+ stx hit
+ChromaMiss
  lda #0
  sta $08
  sta $0f
@@ -313,9 +313,9 @@ ChromaEnd
  jmp EndBands
 
 Craft
- ; Exact FISH SLUICE cargo frame A, original two scanlines per byte and double width; bottom-up table.
- byte $00,$00,$00,$00,$00,$00,$00,$00,$0e,$0e,$df,$df,$7e,$7e,$3f,$3f,$79,$79,$df,$df,$06,$06,$0c,$0c,$00,$00
- ds 38,0
+ ; Fish Sluice frame A rotated counterclockwise, unmodified 8x8 silhouette, 3 lines per bit.
+ byte $00,$00,$00,$00,$00,$00,$22,$22,$22,$36,$36,$36,$1c,$1c,$1c,$3e,$3e,$3e,$bf,$bf,$bf,$ef,$ef,$ef,$6f,$6f,$6f,$3a,$3a,$3a
+ ds 34,0
 Ground
  byte 0,0,0,0,0,$86
  ds 58,0

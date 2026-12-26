@@ -68,3 +68,5 @@ phantomSecond=$e6
 spiderSide=$e8
 
 spiderAge=$e9 ; controller-update age; entry clip and horizontal introduction
+
+spriteTemp=$ea ; bank3 preload of core shape

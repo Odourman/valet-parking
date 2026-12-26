@@ -224,13 +224,6 @@ BossIntact
  bcs Color
  lda #$ce
 Color
- cpx source
- bne NotWarning
- ldy attack
- cpy #32
- bcs NotWarning
- lda #$4e
-NotWarning
  sta ink,x
  dex
  bmi Positioned
@@ -239,13 +232,10 @@ Positioned
  lda #0
  sta $2b
  ldx #0
- lda dx
- jsr PlaceSpider
+ lda rx
+ jsr PlaceEnemyShot
  ldx #2
  lda sx
- jsr Place
- ldx #3
- lda rx
  jsr Place
  sta $02
  sta $2a
@@ -255,72 +245,24 @@ Positioned
  sta bolt
  lda #$f5
  sta bolt+1
- lda #64
+ lda #180
  sec
  sbc ry
- sta drop
- lda #$f7
- sta drop+1
- ; Four actual spider masks: side entry, two crawling poses, and a late descent pose.
- lda spiderAge
- cmp #3
- bcs SpiderNormal
- lda #182
- ldx #$f4
- bne SpiderPointer
-SpiderNormal
- lda dy
- cmp #32
- bcs SpiderAB
- lda wave
- and #1
- beq SpiderAB
- lda tick
- and #4
- beq SpiderAB
- lda #224
- ldx #$f4
- bne SpiderPointer
-SpiderAB
- lda wave
- asl
- asl
- eor tick
- and #4
- beq SpiderPoseA
- lda #124
- bne SpiderPoseSelected
-SpiderPoseA
- lda #198
-SpiderPoseSelected
- ldx #$f7
-SpiderPointer
- sec
- sbc dy
  sta alien
- stx alien+1
- lda spiderSide
- beq SpiderReflectLeft
- lda #8
- bne SpiderReflectSet
-SpiderReflectLeft
+ lda #$f5
+ sta alien+1
  lda #0
-SpiderReflectSet
  sta $0b
  sta $2b
  lda #$0e
  sta $06
- lda wave
- and #1
- beq WideSpider
  lda #$10
- bne SpiderSize
-WideSpider
- lda #$15
-SpiderSize
  sta $04
- lda #$10
  sta $05
+ lda #0
+ sta drop
+ lda #$f4
+ sta drop+1
  lda shot
  bne HaveBeam
  lda #$f4
@@ -329,19 +271,12 @@ SpiderSize
  sta bolt
 HaveBeam
  lda ry
- bne HaveRain
- lda #$f4
- sta drop+1
- lda #0
- sta drop
-HaveRain
- lda dy
- bne HaveDrone
+ bne HaveEnemy
  lda #$f4
  sta alien+1
  lda #0
  sta alien
-HaveDrone
+HaveEnemy
  lda #0
  sta $0a
  sta band
@@ -352,6 +287,9 @@ HaveDrone
  lda #0
  adc #0
  sta temp
+ lda #$c8
+ and quiet
+ sta temp2
  jmp jump3
 Place
  sta $02
@@ -367,18 +305,18 @@ PlaceLoop
  sta $20,x
  sta $10,x
  rts
-PlaceSpider
+PlaceEnemyShot
  sta $02
  sec
-SpiderPlaceLoop
+EnemyPlaceLoop
  sbc #15
- bcs SpiderPlaceLoop
+ bcs EnemyPlaceLoop
  eor #7
  asl
  asl
  asl
  asl
- sta $20 ; direct is one CPU cycle earlier, compensating the former +3 cc origin
+ sta $20 ; direct HMP0 write preserves exact enemy-shot origin
  sta $10,x
  rts
 Split
