@@ -110,6 +110,7 @@ Mortal
 Hurt
  jmp Done
 Resolve
+ jsr CheckSpiderShot
  ldx hit
  beq Move
  lda #0
@@ -297,6 +298,18 @@ MoveSpider
  cmp #8
  bcc SpiderSeek
  lda dy
+ cmp #49
+ bcc LowSpider
+ sec
+ sbc #4
+ cmp #48
+ bcs StoreHighSpider
+ lda #48
+StoreHighSpider
+ sta dy
+ jmp SpiderSeek
+LowSpider
+ lda dy
  cmp #35
  bcc SpiderCommit
  lda tick
@@ -379,7 +392,7 @@ SpiderSpawn
  sta dx
  lda #0
  sta spiderAge
- lda #48
+ lda #170
  sta dy
  lda #14
  ldx #7
@@ -544,3 +557,86 @@ Fx
  sta $1a
 Quiet
  rts
+
+CheckSpiderShot
+ lda dy
+ beq SpiderCheckDone
+ lda shot
+ beq SpiderCheckDone
+ lda wave
+ and #1
+ bne NarrowHitMask
+ lda sx
+ clc
+ adc #2
+ sec
+ sbc dx
+ bcc SpiderCheckDone
+ cmp #17
+ bcs SpiderCheckDone
+ tax
+ lda renderReflect
+ beq WideHitPlain
+ lda WideHitRev,x
+ jmp MaskReady
+WideHitPlain
+ lda WideHit,x
+ jmp MaskReady
+NarrowHitMask
+ lda sx
+ clc
+ adc #3
+ sec
+ sbc dx
+ bcc SpiderCheckDone
+ cmp #9
+ bcs SpiderCheckDone
+ tax
+ lda renderReflect
+ beq NarrowHitPlain
+ lda NarrowHitRev,x
+ jmp MaskReady
+NarrowHitPlain
+ lda NarrowHit,x
+MaskReady
+ sta temp
+ lda shot
+ clc
+ adc #6
+ sta temp2
+ ldx #9
+SpiderHitRow
+ txa
+ clc
+ adc dy
+ clc
+ adc #1
+ cmp shot
+ bcc SpiderHitNext
+ cmp temp2
+ bcc SpiderTestMask
+ beq SpiderTestMask
+ bcs SpiderHitNext
+SpiderTestMask
+ lda SpiderArt,x
+ and temp
+ bne SpiderHitFound
+SpiderHitNext
+ dex
+ bpl SpiderHitRow
+SpiderCheckDone
+ rts
+SpiderHitFound
+ lda #7
+ sta hit
+ rts
+SpiderArt
+ byte $82,$45,$ba,$7c,$3e,$fb,$5c,$26,$41,$82
+WideHit
+ byte $80,$80,$c0,$40,$60,$20,$30,$10,$18,$08,$0c,$04,$06,$02,$03,$01,$01
+WideHitRev
+ byte $01,$01,$03,$02,$06,$04,$0c,$08,$18,$10,$30,$20,$60,$40,$c0,$80,$80
+NarrowHit
+ byte $80,$c0,$60,$30,$18,$0c,$06,$03,$01
+NarrowHitRev
+ byte $01,$03,$06,$0c,$18,$30,$60,$c0,$80

@@ -1,20 +1,12 @@
-# Valet Parking
+# VALET PARKING
 
-Atari 2600 game project in the initial planning stage.
+Original Atari 2600 NTSC fixed-screen shooter built around optical illusions. Previously developed as FALSE SIGNAL!; all historic versions and results remain preserved. Development/playtest, not a released product.
 
-## Project status
+## Current owner-directed candidate
 
-- Repository initialized for project coordination.
-- Game mechanics, display kernel, ROM size and release criteria are not yet established.
-- No playable ROM or qualified build exists in this repository yet.
-- See [AGENTS.md](AGENTS.md) for development and verification rules.
+- ROM: VALET PARKING top-edge spider, NTSC F6 16,384 bytes. SHA256 a76a10b9275bba07c58247cb19a18577f21c91f1e903cb75b1569207ed799799.
+- Build commit 63cebe6acddabee013aaa0c6d954e150383e20b2. Upright Fish Sluice fish, true enemy shots, spider enters at the very top of the playable field, same five optical waves. Phantom contains strong 30 Hz color flashing; use caution.
+- 111986 mature Stella/Gopher callbacks exactly 262 scanlines; fresh SMOKE_PASS. Independent/final physical-hardware verification pending.
+- [Current project state](PROJECT_STATE.md) · [Technical report](rom/VALET_PARKING_RAPPORT.md) · [Drive evidence](https://drive.google.com/drive/folders/1CpaGCjNpO7gcXfLKDr-0Nkd7YZIEtGNi) · [MAIN work order](https://github.com/Odourman/valet-parking/issues/2).
 
-## Project workflow
-
-MAIN maintains the project state, accepts decisions from the project owner, defines work orders and reviews delivery evidence. GitHub tracks code, decisions and issues. The corresponding Google Drive project folder is designated for design material, ROMs, gameplay recordings and verification evidence.
-
-Use the common ATARI2600 TOOLCHAIN for development and verification. The toolchain must be qualified with a successful smoke test before ROM work begins.
-
-## Next step
-
-Establish the game concept and requirements, then agree on the scope of the first technical experiment.
+See AGENTS.md and the common ATARI2600 TOOLCHAIN for project workflow and verification. No merge or release without explicit owner approval.
