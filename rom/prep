@@ -13,7 +13,7 @@
  beq Running
  jmp jump2
 Running
- ; Independent optical cadence: exactly 300 rendered gameplay frames.
+ ; Independent optical cadence: exactly 480 rendered gameplay frames.
  lda wave
  cmp #1
  bne DriftReset
@@ -25,7 +25,7 @@ DriftNoCarry
  and #1
  beq DriftReady
  lda driftLo
- cmp #44
+ cmp #224
  bcc DriftReady
  lda #0
  sta driftLo
