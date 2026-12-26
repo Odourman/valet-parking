@@ -287,7 +287,22 @@ HaveEnemy
  lda #0
  adc #0
  sta temp
+ ; Only Phantom swaps its background and contour colors, at actual frame parity.
+ lda #0
+ sta phantomBG
+ lda wave
+ cmp #2
+ bne StaticInk
+ lda tick
+ and #1
+ tax
+ lda PhantomBackground,x
+ sta phantomBG
+ lda PhantomContour,x
+ bne SaveContour
+StaticInk
  lda #$c8
+SaveContour
  and quiet
  sta temp2
  jmp jump3
@@ -367,3 +382,8 @@ PulseSecondLo
 
 PulseSecondHi
  byte >(PulseFrame0-61),>(PulseFrame1-61),>(PulseFrame2-61),>(PulseFrame3-61),>(PulseFrame4-61),>(PulseFrame5-61),>(PulseFrame6-61),>(PulseFrame7-61),>(PulseFrame7-61),>(PulseFrame6-61),>(PulseFrame5-61),>(PulseFrame4-61),>(PulseFrame3-61),>(PulseFrame2-61),>(PulseFrame1-61),>(PulseFrame0-61)
+
+PhantomBackground
+ byte $64,$c8
+PhantomContour
+ byte $c8,$64

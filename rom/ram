@@ -70,3 +70,5 @@ spiderSide=$e8
 spiderAge=$e9 ; controller-update age; entry clip and horizontal introduction
 
 spriteTemp=$ea ; bank3 preload of core shape
+
+phantomBG=$eb ; display-only color, $64/$C8 exchanged on consecutive Phantom frames
