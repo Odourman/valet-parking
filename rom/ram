@@ -54,3 +54,5 @@ shipcolor=$d9
 rev=$da
 digits=$db
 quiet=$df
+pattern=$e0
+follow=$e1

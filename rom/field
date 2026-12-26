@@ -116,6 +116,8 @@ Miss
  beq EndBands
  jmp NextBand
 EndBands
+ lda #$15
+ sta $05
  lda shipcolor
  sta $07
  lda ship
@@ -147,7 +149,12 @@ ShipPos
  sta $1d
  dey
 Bay
-@line
+ ldx Ground-1,y
+ sta $02
+ stx $09
+ lda (bolt),y
+ sta $1d
+ dey
  lda (drop),y
  sta $1e
  lda Craft,y
@@ -181,5 +188,10 @@ NoDive
  sta danger
  jmp jump0
 Craft
- byte 0,0,0,0,0,0,129,219,255,126,60,60,24,24
- ds 48,0
+ ; 2x width. Two tires, chassis, side windows, roof and tall cannon.
+ ; Bottom-up: right-facing side profile. Muzzle centered above the roof.
+ byte 0,0,0,0,0,0,$42,$66,$7E,$FF,$FF,$7E,$6A,$2A,$3C,$18,$18,$18,$18,$3C
+ ds 44,0
+Ground
+ byte 0,0,0,0,0,$86
+ ds 58,0
