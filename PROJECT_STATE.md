@@ -11,7 +11,7 @@ Date: 2026-12-26
 
 ## MAIN implementation scope
 
-- Working title: **FALSE SIGNAL!** (provisional; repository name unchanged).
+- Owner-approved game name: **VALET PARKING** (2026-12-27; formerly FALSE SIGNAL!, historical records remain unchanged).
 - **Active work order:** [MAIN 02 — Full Game Development I](https://github.com/Odourman/valet-parking/issues/2).
 - MAIN authorizes the internal experiment, development, integration, refinement and verification phases defined in MAIN 02 to proceed autonomously after their gates. The implementation target is a complete standard-F6 NTSC product candidate, not an already accepted release.
 - The work order is the applicable design/technical scope. Its proposed detailed choices (including control scheme, illusions, waves, normal/reduced effects, and hardware profile) are MAIN design decisions within the owner's delegation, subject to the work order's stated flexibility. Research remains advisory.
@@ -85,3 +85,7 @@ Owner explicitly asked to keep framewise color inversion after reviewing native/
 
 ## 2026-12-26 — Spider and true enemy shots
 Owner asked to get spider back without ruining projectiles. Native playtest candidate SHA d9e221292f99dee99b06d88e4a5dea612bd3f04c8b52a367262686c3bd6324b9, build eae1a07fa123e17b8b053dbb1a7d860bf473041f. P0 alternate active threat: two true core-origin shots followed by one side-entry spider, never concurrent; true projectile geometry, origin, motion, upright fish and owner-selected Phantom inversion retained. No visibility multiplex compromise. 111986 mature native callbacks all 262 lines, SMOKE_PASS, 261 verified shot origins, 78 spiders, 6424 active raw frames zero white/ fish/ projectile mismatches, 114601006 comparable optical pixels unchanged. [Drive evidence](https://drive.google.com/drive/folders/1QEXUpKPXkmBPRj5BUVT84Au3nMUB5sbh). Prior candidates frozen. No merge/release/promotion.
+
+
+## 2026-12-27 — VALET PARKING name and top-edge spider
+Owner explicitly renamed the game VALET PARKING and requested entry as high as technically possible. New title panel and true topmost gameplay-row (native row 27) spider from both edges. ROM SHA a76a10b9275bba07c58247cb19a18577f21c91f1e903cb75b1569207ed799799, build 63cebe6acddabee013aaa0c6d954e150383e20b2. Spider now shootable above bay through exact art pixel overlap; true enemy projectiles, upright fish, all protected illusions and Phantom color inversion preserved. 111986 actual mature native callbacks all 262 lines, actual SMOKE_PASS, 86 high spider spawns and 265 core shots verified; 9777 actual active capture frames no unexpected object mismatch, 12/12 true spider hits, 3/3 true player life losses. [Evidence](https://drive.google.com/drive/folders/1CpaGCjNpO7gcXfLKDr-0Nkd7YZIEtGNi). Historical FALSE SIGNAL! materials are preserved, no merge/release/promotion.
