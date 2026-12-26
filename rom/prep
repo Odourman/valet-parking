@@ -238,7 +238,7 @@ Positioned
  sta $2b
  ldx #0
  lda dx
- jsr Place
+ jsr PlaceSpider
  ldx #2
  lda sx
  jsr Place
@@ -259,17 +259,65 @@ Positioned
  sta drop
  lda #$f7
  sta drop+1
+ ; Four actual spider masks: side entry, two crawling poses, and a late descent pose.
+ lda spiderAge
+ cmp #3
+ bcs SpiderNormal
+ lda #182
+ ldx #$f4
+ bne SpiderPointer
+SpiderNormal
+ lda dy
+ cmp #32
+ bcs SpiderAB
+ lda wave
+ and #1
+ beq SpiderAB
+ lda tick
+ and #4
+ beq SpiderAB
+ lda #224
+ ldx #$f4
+ bne SpiderPointer
+SpiderAB
+ lda wave
+ asl
+ asl
+ eor tick
+ and #4
+ beq SpiderPoseA
+ lda #124
+ bne SpiderPoseSelected
+SpiderPoseA
  lda #198
+SpiderPoseSelected
+ ldx #$f7
+SpiderPointer
  sec
  sbc dy
  sta alien
- lda #$f7
- sta alien+1
+ stx alien+1
+ lda spiderSide
+ beq SpiderReflectLeft
+ lda #8
+ bne SpiderReflectSet
+SpiderReflectLeft
+ lda #0
+SpiderReflectSet
+ sta $0b
  sta $2b
  lda #$0e
  sta $06
+ lda wave
+ and #1
+ beq WideSpider
  lda #$10
+ bne SpiderSize
+WideSpider
+ lda #$15
+SpiderSize
  sta $04
+ lda #$10
  sta $05
  lda shot
  bne HaveBeam
@@ -315,6 +363,20 @@ PlaceLoop
  asl
  asl
  sta $20,x
+ sta $10,x
+ rts
+PlaceSpider
+ sta $02
+ sec
+SpiderPlaceLoop
+ sbc #15
+ bcs SpiderPlaceLoop
+ eor #7
+ asl
+ asl
+ asl
+ asl
+ sta $20 ; direct is one CPU cycle earlier, compensating the former +3 cc origin
  sta $10,x
  rts
 Split
