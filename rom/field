@@ -56,7 +56,8 @@ HudLoop
  lda #0
  sta $0e
  sta $0f
- lda #1
+ sta $08 ; clear HUD ink before the first playfield positioning gap
+ lda temp
  sta $0a
  ldy #180
  lda #0
@@ -93,12 +94,15 @@ Position
  dey
  lda style,x
  tax
+ lda PF0Style,x
+ sta $0d
 @rows
 @line
  lda #0
  sta $0d
  sta $0e
  sta $0f
+ sta $08
  sta $09
  sta $1c
  sta $2b
@@ -115,6 +119,7 @@ Miss
  cmp #6
  beq EndBands
  jmp NextBand
+ ds 4,$ea ; keep ShipPos loop on one page, skipped by both control paths
 EndBands
  lda #$15
  sta $05
@@ -195,3 +200,7 @@ Craft
 Ground
  byte 0,0,0,0,0,$86
  ds 58,0
+
+PF0Style
+ byte 0,$50,$50
+ ds 21,0

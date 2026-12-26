@@ -162,7 +162,7 @@ Fixed
  txa
  and #1
  beq Bright
- lda #$82
+ lda #$80
  bne Color
 Bright
  lda #$2e
@@ -254,6 +254,11 @@ HaveRain
 HaveDrone
  lda #0
  sta $0a
+ lda wave
+ cmp #1
+ lda #0
+ adc #0
+ sta temp
  jmp jump3
 Place
  sta $02
