@@ -147,7 +147,7 @@ ChromaLast
      shape=[0, 2, 7, 7, 7, 7, 7, 7, 4, 4, 4, 4, 4, 4, 0, 0][v]
      for u in range(3):
       if shape&(4>>u):cells[16+u]='1'
-     bits=''.join(cells);fg=0xc8;core=[231,195,153,60,60,153,195,231]
+     bits=''.join(cells);fg=0x64;core=[231,195,153,60,60,153,195,231]
     if i in (9,10):
      bits='0'*20;fg=0;core=[231,195,153,60,60,153,195,231]
     if i in (11,12,13,22,23):
@@ -194,7 +194,7 @@ ChromaLast
    for k,label in [(1,'PF1'),(2,'PF2'),(3,'Sprite'),(5,'Ink')]:
     s+=data(group+label,[table_rows[j][i][k] for i in styles for j in range(16)])
  if b==3:
-  s+=data('PF0Style',[0,0x50,0x50]+[0]*21)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])
+  s+=data('PF0Style',[0,0x50,0x50]+[0]*21)+data('Backdrop',[0,0,200,0,0])+data('BorderMask',[0,0,0x30,0,0])
  s+=f'Limit{b}\n'+end(b)
 Path('all.asm').write_text(s)
 subprocess.run(['dasm','all.asm','-f3','-ogame.bin','-lgame.lst','-sgame.sym'],check=True)
