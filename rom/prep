@@ -156,9 +156,8 @@ Tilt
  clc
  adc PonzoX,x
  sta temp
- txa
- clc
- adc #16
+ lda OpticalStyle,x
+ nop
 Stamp
  sta style,x
 
@@ -198,11 +197,8 @@ Empty
  bne ClearStyle
  ; Maintain guide geometry when the core is absent. Black sprite is confined
  ; to the black middle of the corridor; explicit Resolve gate ignores its latch.
- lda #0
- sta ink,x
- lda #49
- sta nx,x
- jmp PrepNext
+ jmp OpticalEmpty
+ ds 8,$ea
 ClearStyle
  lda #0
  sta style,x
@@ -369,6 +365,11 @@ HaveBayArt
  lda PhantomContour,x
  bne SaveContour
 StaticInk
+ cmp #3
+ bne NormalStatic
+ lda #$aa
+ sta phantomBG
+NormalStatic
  lda #$c8
 SaveContour
  and quiet
@@ -455,3 +456,17 @@ PhantomBackground
  byte $64,$c8
 PhantomContour
  byte $c8,$64
+
+; Wave 4: same geometry for live and hidden targets, with truly absent sprite.
+OpticalEmpty
+ lda style,x
+ clc
+ adc #3
+ sta style,x
+ lda #0
+ sta ink,x
+ lda #49
+ sta nx,x
+ jmp PrepNext
+OpticalStyle
+ byte 16,17,16,17,16,17
