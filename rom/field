@@ -1,6 +1,6 @@
-WaitV
- lda $284
- bne WaitV
+ jmp PrepPositionArt
+ ds 2,$ea
+ReadyField
  sta $02
  sta $01
  lda #$ae
@@ -78,9 +78,9 @@ NextBand
  sec
  sta $02
  sta $1d
- lda (alien),y
+ lda posArt,x
  sta $1b
- lda nx,x
+ lda posNX,x
 Position
  sbc #15
  bcs Position
@@ -143,7 +143,8 @@ EndBands
  sta $1d
  lda #0
  sta $09
- lda (alien),y
+ lda endArt
+ nop
  sta $1b
  lda temp
 ShipPos
@@ -254,9 +255,9 @@ ChromaStart
  sta $02
  sta $2a
  sta $1d
- lda (alien),y
+ lda posArt,x
  sta $1b
- lda nx,x
+ lda posNX,x
 ChromaPosition
  sbc #15
  bcs ChromaPosition

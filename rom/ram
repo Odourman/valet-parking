@@ -72,3 +72,9 @@ spiderAge=$e9 ; controller-update age; entry clip and horizontal introduction
 spriteTemp=$ea ; bank3 preload of core shape
 
 phantomBG=$eb ; display-only color, $64/$C8 exchanged on consecutive Phantom frames
+
+renderReflect=$ec ; actual P0 reflection used by exact spider/shot collision
+
+endArt=$ed   ; P0 art at first fish positioning line; fixed timing
+posArt=$ee  ; six exact P0 first-band pixels, $EE..$F3
+posNX=$f4   ; six core positioning inputs compensated for 1-cycle faster load, $F4..$F9

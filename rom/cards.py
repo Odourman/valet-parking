@@ -8,8 +8,8 @@ def panels(data,pf):
     z='0'.join(f'{int(font[l][j]):03b}' for l in t)
     z=''.join(v*d for v in z)
     a[y+j]=(z.center(40,'0'),c+j*2)
-  label(4,'GAME' if end else 'FALSE',0x86,2)
-  label(10,'OVER' if end else 'SIGNAL!',0x36)
+  label(4,'GAME' if end else 'VALET',0x86,2)
+  label(10,'OVER' if end else 'PARKING',0x36)
   for j in range(9):
    u=abs(4-j)
    z=('0'*(4+u)+'11000110'+'0'*(8-u))[:20]

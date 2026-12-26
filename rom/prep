@@ -259,6 +259,7 @@ PositionP0
  sta alien+1
  lda #0
  sta $0b
+ sta renderReflect
  sta $2b
  lda #$0e
  sta $06
@@ -286,51 +287,40 @@ HaveEnemy
  sta drop+1
  lda dy
  beq HaveBayArt
- ; Spider in bay only. Pointer is one row earlier, matching existing Bay Y.
- lda spiderAge
- cmp #3
- bcs SpiderNormal
- lda #181
- ldx #$f4
- bne SpiderPointer
-SpiderNormal
- lda dy
- cmp #32
- bcs SpiderAB
- lda wave
- and #1
- beq SpiderAB
- lda tick
- and #4
- beq SpiderAB
- lda #223
- ldx #$f7
- bne SpiderPointer
-SpiderAB
- lda wave
- asl
- asl
- eor tick
- and #4
- beq SpiderPoseA
- lda #123
- bne SpiderPoseSelected
-SpiderPoseA
- lda #197
-SpiderPoseSelected
- ldx #$f7
-SpiderPointer
+ ; P0 sprite uses one safe padded art table. Select upper and bay pointer only for overlapping spans.
+ lda #<(HighSpider-1)
  sec
  sbc dy
  sta drop
- stx drop+1
- lda spiderSide
- beq SpiderReflectLeft
- lda #8
- bne SpiderReflectSet
-SpiderReflectLeft
+ lda #>(HighSpider-1)
+ sbc #0
+ sta drop+1
+ lda dy
+ cmp #49
+ bcc NoUpperSpider
+ lda drop
+ sta alien
+ lda drop+1
+ sta alien+1
+NoUpperSpider
+ lda dy
+ cmp #58
+ bcc SpiderGait
  lda #0
-SpiderReflectSet
+ sta drop
+ lda #$f4
+ sta drop+1
+SpiderGait
+ ; Mirroring asymmetric leg poses gives the second gait with unchanged body and width.
+ lda tick
+ lsr
+ lsr
+ eor spiderSide
+ and #1
+ asl
+ asl
+ asl
+ sta renderReflect
  sta $0b
  lda wave
  and #1
