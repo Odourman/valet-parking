@@ -17,11 +17,10 @@ NoReset
  cmp #1
  beq InGame
  lda temp
- and #2
+ and #0
  beq NoSelect
- lda mode
- eor #1
- sta mode
+ ; Deliberate six-byte padding to keep all gameplay branch locations and sound phases.
+ ds 6,$ea
 NoSelect
  lda oldfire
  bit $0c

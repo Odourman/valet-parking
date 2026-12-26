@@ -1,5 +1,5 @@
 state=$80
-mode=$81
+reserved81=$81 ; former CALM mode byte, now never read or written after cold clear
 tick=$82
 wave=$83
 level=$84
