@@ -50,7 +50,7 @@ for b in range(4):
    for i in range(24):
     bits='0'*20;fg=bg=0;core=[60,126,219,255,90,36,66,129]
     if i in (1,2):
-     bits='10'*10 if i==1 else '1100'*5;bg=0;fg=0x0c;core=[255]*8
+     bits='10'*10;bg=0;fg=0x0c;core=[255]*8
     if 3<=i<=6:
      bits=('1100'*7)[i-3:i+17];fg=0x92 if 2<j<13 else 0x96
      if j in (1,14):bits='1'*20
