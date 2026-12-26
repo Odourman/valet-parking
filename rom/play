@@ -240,7 +240,7 @@ CanFire
  clc
  adc #6
  sta sx
- lda #26
+ lda #32
  sta shot
  lda #12
  sta delay
@@ -279,71 +279,21 @@ Back
  bne Lower
  dec dir
 Lower
+ ; The only enemy threat is a real shot from a living core.
  lda ry
- beq NoRain
- dec ry
- lda level
- cmp #4
- bcc NoRain
- lda ry
- beq NoRain
- dec ry
-NoRain
- lda follow
- beq NoFollow
- dec follow
- bne NoFollow
- lda #50
+ beq Threat
+ sec
+ sbc #2
+ bcs StoreEnemyShot
+ lda #0
+StoreEnemyShot
  sta ry
- lda #9
- ldx #2
- jsr ThreatSound
-NoFollow
- ; Side-running spider: chase during the upper descent, commit before reaching the fish.
- lda dy
- beq Threat
- inc spiderAge
- lda spiderAge
- cmp #8
- bcc SpiderSeek
- lda dy
- cmp #35
- bcc SpiderCommit
- lda tick
- and #1
- bne SpiderSeek
- dec dy
-SpiderSeek
- ldx wave
- lda ship
- clc
- adc SpiderAim,x
- sta temp
- lda SpiderSpeed,x
- tax
-SpiderStep
- lda dx
- cmp temp
- beq Threat
- bcc SpiderRight
- dec dx
- jmp SpiderNext
-SpiderRight
- inc dx
-SpiderNext
- dex
- bne SpiderStep
- jmp Threat
-SpiderCommit
- dec dy
 Threat
  dec attack
  beq AttackNow
  jmp Done
 AttackNow
- lda dy
- ora ry
- ora follow
+ lda ry
  beq FreeThreat
  lda #8
  sta attack
@@ -354,80 +304,17 @@ FreeThreat
  bne LiveSource
  jmp Reload
 LiveSource
- ; Form a pattern of visible separate threats. At most one of each.
- inc pattern
- lda wave
- cmp #4
- beq BossPattern
- cmp #2
- beq PhantomPattern
- cmp #1
- beq DriftPattern
- lda pattern
- and #1
- beq RainNow
- bne DiveNow
-DriftPattern
- lda pattern
- and #3
- cmp #1 ; first Drift attack is a side spider, then three rains
- beq DiveNow
- bne RainNow
-PhantomPattern
- lda pattern
- and #3
- beq RainNow
- bne DiveNow
-BossPattern
- lda count
- cmp #4
- bcs BossAlternate
- lda #0
- beq BothThreats
-BossAlternate
- lda pattern
- and #1
- beq RainNow
- bne DiveNow
-BothThreats
- lda ship
+ ; nx is the same rendered core position from the just-completed frame.
+ lda nx,x
  clc
- adc #6
+ adc #26
  sta rx
- lda #16
- sta follow
- jmp DiveNow
-RainNow
- lda ship
- clc
- adc #6
- sta rx
- lda #50
+ lda EnemyY,x
  sta ry
  lda #9
  ldx #2
  jsr ThreatSound
  jmp Reload
-DiveNow
- ; Alternate from actual visible left/right screen edge. No interior spawn.
- lda spiderSide
- eor #1
- sta spiderSide
- beq SpiderSpawnLeft
- ldx wave
- lda SpiderRightEdge,x
- bne SpiderSpawn
-SpiderSpawnLeft
- lda #0
-SpiderSpawn
- sta dx
- lda #0
- sta spiderAge
- lda #48
- sta dy
- lda #14
- ldx #7
- jsr ThreatSound
 Reload
  ldx wave
  lda Tempo,x
@@ -527,12 +414,8 @@ WaveTone
  byte 6,7,9,12,3
 Tempo
  byte 112,101,108,92,75
-SpiderSpeed
- byte 3,3,4,3,4
-SpiderAim
- byte $ff,4,$ff,4,$ff
-SpiderRightEdge
- byte 143,152,143,152,143
+EnemyY
+ byte 160,140,120,100,80,60
 Score
  sed
  clc

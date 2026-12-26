@@ -33,27 +33,14 @@ for b in range(4):
   from cards import panels
   s+=panels(data,pf)
  if b==3:
-  line=' sta $02\n lda (bolt),y\n sta $1d\n dey\n'
+  line=' lda (alien),y\n sta $02\n sta $1b\n lda (bolt),y\n sta $1d\n dey\n'
   s=s.replace('@line',line)
   s=s.replace('@chromaline',' sta $02\n sta $2a\n lda (bolt),y\n sta $1d\n dey\n')
   # Style-major, page-contained raster tables. Two loops keep indexed reads fixed-cycle.
-  rows=""" txa
- cmp #16
- bcs HighStyle
- asl
- asl
- asl
- asl
+  rows=""" lda StyleOffset,x
+ cpx #16
  tax
- jmp LoRow
-HighStyle
- and #15
- asl
- asl
- asl
- asl
- tax
- jmp HiRow
+ bcs HiRow
 """
   for group in ('Lo','Hi'):
    rows+=f"""{group}Row
@@ -61,14 +48,18 @@ HighStyle
  and quiet
  sta temp2
  lda {group}Sprite,x
+ sta spriteTemp
+ lda (alien),y
  sta $02
+ sta $1b
+ lda spriteTemp
  sta $1c
  lda temp2
  sta $08
- lda (bolt),y
- sta $1d
  lda {group}PF1,x
  sta $0e
+ lda (bolt),y
+ sta $1d
  lda {group}PF2,x
  sta $0f
  dey
@@ -79,22 +70,19 @@ HighStyle
  jmp RowsDone
 """
   rows+="RowsDone\n"
-  chroma=""" txa
- asl
- asl
- asl
- asl
+  chroma=""" lda StyleOffset,x
  tax
 ChromaRow
- lda #$c8
- and quiet
- sta temp2
  lda #0
  sta $08
  lda LoSprite,x
+ sta spriteTemp
+ lda (alien),y
 ChromaVisible
  sta $02
  sta $2a
+ sta $1b
+ lda spriteTemp
  sta $1c
  lda temp2
  sta $08
@@ -107,21 +95,14 @@ ChromaVisible
  txa
  and #15
  beq ChromaLast
- lda #$c8
- and quiet
- sta temp2
- nop
- nop
- nop
+ lda LoSprite,x
+ sta spriteTemp
  nop
  lda #0
  sta $08
- lda LoSprite,x
+ lda (alien),y
  jmp ChromaVisible
 ChromaLast
- nop
- nop
- nop
  nop
  nop
  nop
@@ -135,7 +116,7 @@ ChromaLast
   s=s.replace('@rows',rows)
   s+=at(3,0x388)+data("PulseFrame1",[0, 0, 0, 0, 0, 0, 8, 28, 28, 28, 28, 28, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 28, 28, 28, 28, 28, 8, 0, 0, 0, 0, 0, 0])
   s+=at(3,0x3c4)+data("PulseFrame2",[0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 56, 56, 56, 56, 56, 8, 8, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 56, 56, 56, 56, 56, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-  s+=at(3,0x400)+data('Zero',[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 64, 176, 112, 48, 240, 80, 32, 64, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 129, 66, 165, 126, 60, 219, 126, 36, 66, 129, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])+at(3,0x500)+data('Beam',[0]*180+[2]*7+[0]*180)
+  s+=at(3,0x400)+data('Zero',[0]*224)+data('FineMotion',[((i^7)&15)*16 for i in range(0xf1,0x100)])+data('Gap',[0,0])+data('FineMotionFast',[((i^7)&15)*16 for i in range(0xf1,0x100)])+at(3,0x500)+data('Beam',[0]*180+[0x3e]*7+[0]*180)
   s+=at(3,0x680)+data("PulseFrame3",[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 56, 56, 56, 56, 8, 8, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 56, 56, 56, 56, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
   s+=at(3,0x6bc)+data("PulseFrame4",[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 112, 112, 112, 112, 16, 16, 16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 16, 16, 112, 112, 112, 112, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
   s+=at(3,0x700)+data('Rain',[0]*64+[2]*6+[0]*54+[66, 165, 90, 60, 126, 219, 60, 102, 129, 66])+data('Drone',[0]*64+[129, 66, 189, 126, 60, 255, 90, 36, 66, 129]+[0]*62)
@@ -207,7 +188,7 @@ ChromaLast
    for k,label in [(1,'PF1'),(2,'PF2'),(3,'Sprite'),(5,'Ink')]:
     s+=data(group+label,[table_rows[j][i][k] for i in styles for j in range(16)])
  if b==3:
-  s+=data('PF0Style',[0,0x50,0x50]+[0]*21)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])
+  s+=data('PF0Style',[0,0x50,0x50]+[0]*21)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[(i&15)*16 for i in range(24)])
  if b==3:
   s+=at(3,0xf40)+data("PulseFrame0",[0, 0, 0, 8, 28, 28, 28, 28, 28, 28, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 28, 28, 28, 28, 28, 28, 8, 0, 0, 0])
  s+=f'Limit{b}\n'+end(b)
