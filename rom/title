@@ -1,14 +1,9 @@
-; Bank 2. Four 40-cell panels, one stable phase per selection.
+; Bank 2. Two 40-cell panels: title and game over. No mode selection.
  lda #0
  sta $0a
- lda mode
- beq Base
- lda #48
-Base
  ldx state
  beq Top
- clc
- adc #96
+ lda #48
 Top
  tax
  clc
@@ -18,7 +13,7 @@ TitleWait
  lda $284
  bne TitleWait
  sta $01
- cpx #96
+ cpx #48
  bcc Row
  txa
  clc

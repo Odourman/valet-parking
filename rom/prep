@@ -20,7 +20,7 @@ Running
 Orange
  sta shipcolor
  lda pulse
- ora mode
+ ora reserved81 ; cold-cleared invariant zero; retain original cycle phase
  beq Full
  lda #0
  beq Mask
