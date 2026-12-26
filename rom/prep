@@ -17,6 +17,8 @@ Running
  cmp #2
  bne PulsePointersReady
  lda tick
+ lsr
+ lsr
  and #15
  tax
  lda PulseFirstLo,x
