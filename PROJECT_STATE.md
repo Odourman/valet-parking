@@ -12,7 +12,7 @@ Date: 2026-12-26
 
 - Initial repository setup. No source code or ROM accepted.
 - Game mechanics, rules, technical architecture and target cartridge size are open.
-- No project-specific test infrastructure, SMOKE_PASS or gameplay evidence recorded.
+- Shared toolchain V1 identity checked against the frozen documentation. The downloaded archive and bootstrap SHA-256 matched. The local bootstrap stopped because xvfb-run is missing (exit 69). No fresh SMOKE_PASS, project-specific test infrastructure or gameplay evidence recorded. Resolve the host dependency or use the qualified Actions route before ROM work.
 - Research on optical illusions may inform future design discussions; no effect has been selected for implementation.
 
 ## Next steps
