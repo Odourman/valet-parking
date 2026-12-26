@@ -78,3 +78,5 @@ renderReflect=$ec ; actual P0 reflection used by exact spider/shot collision
 endArt=$ed   ; P0 art at first fish positioning line; fixed timing
 posArt=$ee  ; six exact P0 first-band pixels, $EE..$F3
 posNX=$f4   ; six core positioning inputs compensated for 1-cycle faster load, $F4..$F9
+
+fishFacing=$fa ; 0 = original right pose; $08 = horizontal mirror left

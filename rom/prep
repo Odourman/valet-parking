@@ -193,6 +193,17 @@ Arrive
  sta temp
  jmp Fixed
 Empty
+ lda wave
+ cmp #3
+ bne ClearStyle
+ ; Maintain guide geometry when the core is absent. Black sprite is confined
+ ; to the black middle of the corridor; explicit Resolve gate ignores its latch.
+ lda #0
+ sta ink,x
+ lda #49
+ sta nx,x
+ jmp PrepNext
+ClearStyle
  lda #0
  sta style,x
 Fixed
@@ -225,6 +236,7 @@ BossIntact
  lda #$ce
 Color
  sta ink,x
+PrepNext
  dex
  bmi Positioned
  jmp PrepRow
@@ -259,6 +271,7 @@ PositionP0
  sta alien+1
  lda #0
  sta $0b
+ sta $0c
  sta renderReflect
  sta $2b
  lda #$0e
@@ -407,7 +420,7 @@ Reflect
  sta temp
  rts
 Palette
- byte $2e,$ce,$2e,$ae,$1e
+ byte $2e,$ce,$2e,$2e,$1e
 Lag
  byte 30,24,18,12,6,0
 DriftX
@@ -419,7 +432,7 @@ BossStyle
 ArchX
  byte 0,0,44,44,22,22
 PonzoX
- byte 40,44,26,48,18,40
+ byte 37,50,24,46,29,37
 Pair
  byte 0,0,44,44,21,21
 

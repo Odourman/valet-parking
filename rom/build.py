@@ -178,8 +178,8 @@ ChromaLast
      # Ponzo corridor: paired perspective guides converge at the upper end.
      # Logical targets have identical eight-clock widths and six-raster height.
      y=(i-16)*20+j
-     u=16-y//9
-     bits=('0'*u+'1'+'0'*20)[:20]
+     u=14-y//11
+     bits=('0'*u+'11'+'0'*20)[:20]
      fg=0x96
      core=[0,255,255,255,255,255,255,0]
     vals.append(pf(bits)+[core[j-4] if i and 4<=j<12 else 0,bg,fg])

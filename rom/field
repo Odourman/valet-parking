@@ -128,8 +128,8 @@ Miss
  jmp NextBand
  ds 4,$ea ; keep ShipPos loop on one page, skipped by both control paths
 EndBands
- lda #$10
- sta $05
+ lda fishFacing
+ sta $0c
  lda shipcolor
  sta $07
  lda ship
