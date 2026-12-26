@@ -19,13 +19,10 @@ Date: 2026-12-26
 - [Research II — historical shooters](https://drive.google.com/open?id=1_2p0misOcgC8CWaAob3QgxBJisQEPzG5)
 - [Drive project folder](https://drive.google.com/drive/folders/1tjZQY3Em4-CSyzhzPWYWNePTYhtgbk_m)
 
-## Baseline and outstanding gates
+## RC1 — submitted for MAIN and independent Verification
 
-- Initial repository infrastructure. No source code or ROM accepted as of this authorization.
-- Shared toolchain V1 identity checked against the frozen documentation. The downloaded archive and bootstrap SHA-256 matched. The local bootstrap stopped because xvfb-run is missing (exit 69). No fresh SMOKE_PASS, project-specific test infrastructure or gameplay evidence recorded.
-- Resolve using the shared X11 helper/original bootstrap or qualified Actions route before ROM work. Actual SMOKE_PASS remains mandatory.
-- No optical effect, full-game playability, timing, physical console compatibility or human perceptual response has yet been established by candidate evidence.
+[Review PR #3](https://github.com/Odourman/valet-parking/pull/3) · [Verification report and handoff](https://drive.google.com/file/d/1yjSjIkTUkBnGui5Pd8VUpuoRrCEsebid/view) · [ROM](https://drive.google.com/file/d/1tEvbpwz3NAdWN_PA6u1idHGu2pnSZuF8/view) · [Gameplay with audio](https://drive.google.com/file/d/1VihPA5-X1wLojI7f7KwVmPZETs7vwFj5/view) · [Controls comparison](https://drive.google.com/file/d/11llup6G00YnmIY0_kHtBhb2R5EcZf4sD/view) · [Evidence](https://drive.google.com/file/d/1FscuwbHXZ6cJnA9w7B__PKaAOjzlV6Od/view)
 
-## Next steps
+Build source 7cce98b9bed27991bf39a45e96c36abef13b3c58. ROM SHA-256 `9c5bd8c922ff28ab9500f7c8f01d7da1eaa09f3f5e7b203ae1f4e76fa70857eb`. Two fresh identical DASM builds. Standard F6, 16384 bytes NTSC, 128 bytes RIOT. V1 SMOKE_PASS via the shared helper and Xorg dummy adapter. See rom/README.md and rom/matrix.md.
 
-Execute MAIN 02 end-to-end. Record actual test evidence, reproducible build, exact commit and ROM SHA-256, upload verified artifacts to the designated Drive folders, and deliver to MAIN/independent Verification. MAIN release approval remains outstanding.
+Stella reported 262 lines on 110090 post-startup samples. The separate cycle model stepped 110100 intervals. Gopher recorded 4572 debugger frames of 262 lines with three sync lines. Gopher's STICK FIRE command failed. Its full-cycle test supplied initial coordinates for 70 shots. Stella exercised joystick FIRE with no RAM injection. The physical console, perceptual strength and independent review remain open. No release decision or merge.
