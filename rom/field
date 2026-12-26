@@ -167,7 +167,7 @@ Bay
  ; Both player and enemy-shot graphics are preloaded before WSYNC.
  ; Preload next scanline art before WSYNC. Keep Y indexing and collision epoch unchanged.
  ldx Ground-1,y
- lda (alien),y
+ lda (drop),y
  sta spriteTemp
  dey
  lda Craft,y
@@ -182,7 +182,7 @@ Bay
  lda (bolt),y
  sta $1d
  dey
- lda (drop),y
+ lda #0
  sta $1e
  cpy #0
  bne Bay
@@ -197,6 +197,13 @@ Bay
  sta $1d
  sta $1e
  sta $2b
+ lda dy
+ beq NoDive
+ bit $00
+ bvc NoDive
+ lda #7
+ sta hit
+NoDive
  lda $07
  and #$80
  sta danger
