@@ -1,0 +1,457 @@
+; Bank 0. Sample once in overscan. Collision bytes refer to the completed image.
+Update
+ inc tick
+ lda $282
+ eor #$ff
+ and #3
+ tax
+ eor prior
+ stx prior
+ and prior
+ sta temp
+ and #1
+ beq NoReset
+ jmp NewGame
+NoReset
+ lda state
+ cmp #1
+ beq InGame
+ lda temp
+ and #2
+ beq NoSelect
+ lda mode
+ eor #1
+ sta mode
+NoSelect
+ lda oldfire
+ bit $0c
+ bmi Released
+ ldx #1
+ stx oldfire
+ cmp #0
+ beq NewGame
+ jmp Done
+Released
+ lda #0
+ sta oldfire
+ jmp Done
+NewGame
+ lda #0
+ sta wave
+ sta level
+ sta lo
+ sta hi
+ sta shield
+ sta delay
+ sta sound
+ lda #1
+ sta state
+ sta oldfire
+ lda #3
+ sta lives
+ lda #76
+ sta ship
+ jsr Setup
+ jmp Done
+InGame
+ lda rest
+ beq Active
+ dec rest
+ bne Resting
+ inc wave
+ lda wave
+ cmp #5
+ bcc Next
+ lda #0
+ sta wave
+Next
+ lda level
+ cmp #12
+ bcs Capped
+ inc level
+Capped
+ jsr Setup
+Resting
+ jmp Done
+Active
+ lda shield
+ beq Mortal
+ dec shield
+ jmp Resolve
+Mortal
+ lda danger
+ beq Resolve
+ dec lives
+ lda #0
+ sta dy
+ sta ry
+ sta shot
+ lda #104
+ sta shield
+ lda #116
+ sta attack
+ lda #28
+ sta sound
+ lda #8
+ sta tone
+ lda lives
+ bne Hurt
+ lda #2
+ sta state
+ lda #1
+ sta oldfire
+Hurt
+ jmp Done
+Resolve
+ ldx hit
+ beq Move
+ lda #0
+ sta shot
+ cpx #7
+ bne Node
+ sta dy
+ lda #$25
+ jsr Score
+ jmp Chime
+Node
+ dex
+ lda live,x
+ beq Move
+ lda #0
+ sta live,x
+ cpx source
+ bne Standard
+ lda attack
+ cmp #32
+ bcs Standard
+ lda #$20
+ bne Award
+Standard
+ lda #$10
+Award
+ jsr Score
+ dec count
+ bne Chime
+ lda #$50
+ jsr Score
+ lda #0
+ sta dy
+ sta ry
+ sta pulse
+ lda #52
+ sta rest
+ lda #26
+ sta sound
+ lda #12
+ sta tone
+ jmp Done
+Chime
+ lda #10
+ sta sound
+ lda #4
+ sta tone
+Move
+ lda $280
+ asl
+ bcs NotRight
+ lda ship
+ cmp #127
+ bcs NotRight
+ inc ship
+ inc ship
+NotRight
+ lda $280
+ and #$40
+ bne NotLeft
+ lda ship
+ cmp #30
+ bcc NotLeft
+ dec ship
+ dec ship
+NotLeft
+ lda pulse
+ beq Focus
+ dec pulse
+Focus
+ lda $280
+ and #$10
+ bne UpFree
+ lda lastup
+ bne Firing
+ inc lastup
+ lda charge
+ beq Firing
+ dec charge
+ lda #45
+ sta pulse
+ bne Firing
+UpFree
+ lda #0
+ sta lastup
+Firing
+ lda delay
+ beq Ready
+ dec delay
+Ready
+ lda shot
+ beq CanFire
+ clc
+ adc #4
+ cmp #179
+ bcc StoreShot
+ lda #0
+StoreShot
+ sta shot
+ jmp Fly
+CanFire
+ bit $0c
+ bmi Fly
+ lda delay
+ bne Fly
+ lda ship
+ clc
+ adc #1
+ sta sx
+ lda #15
+ sta shot
+ lda #12
+ sta delay
+ lda #6
+ sta points
+Fly
+ lda entry
+ beq March
+ dec entry
+ jmp Done
+March
+ inc clock
+ lda clock
+ and #1
+ beq Step
+ lda level
+ cmp #6
+ bcs Step
+ lda wave
+ cmp #4
+ bne Lower
+ lda count
+ cmp #4
+ bcs Lower
+Step
+ lda dir
+ bne Back
+ inc phase
+ lda phase
+ cmp #96
+ bcc Lower
+ inc dir
+ bne Lower
+Back
+ dec phase
+ bne Lower
+ dec dir
+Lower
+ lda ry
+ beq NoRain
+ dec ry
+ lda level
+ cmp #4
+ bcc NoRain
+ lda ry
+ beq NoRain
+ dec ry
+NoRain
+ lda dy
+ beq Threat
+ dec dy
+ lda tick
+ and #1
+ bne Threat
+ lda wave
+ cmp #2
+ bne Track
+ lda clock
+ and #16
+ beq DriftLeft
+ lda dx
+ cmp #122
+ bcs Threat
+ inc dx
+ jmp Threat
+DriftLeft
+ lda dx
+ cmp #44
+ bcc Threat
+ dec dx
+ jmp Threat
+Track
+ lda dy
+ cmp #30
+ bcc Threat
+ lda dx
+ cmp ship
+ bcc Pursue
+ cmp #44
+ bcc Threat
+ dec dx
+ jmp Threat
+Pursue
+ inc dx
+Threat
+ dec attack
+ bne Done
+ ldx source
+ lda live,x
+ beq Reload
+ lda nx,x
+ clc
+ adc #24
+ cmp #43
+ bcs Wide
+ lda #45
+Wide
+ sta dx
+ lda #49
+ sta dy
+ lda ship
+ clc
+ adc #1
+ sta rx
+ lda #50
+ sta ry
+Reload
+ ldx wave
+ lda Tempo,x
+ sec
+ sbc level
+ sbc level
+ ldx count
+ cpx #3
+ bcs Enough
+ sbc #10
+Enough
+ sta attack
+Choose
+ ldx source
+ inx
+ cpx #6
+ bcc Valid
+ ldx #0
+Valid
+ stx source
+ lda live,x
+ beq Choose
+Done
+ jsr Audio
+WaitO
+ lda $284
+ bne WaitO
+Frame
+ lda #2
+ sta $02
+ sta $00
+ sta $02
+ sta $02
+ sta $02
+ lda #0
+ sta $00
+ lda #45
+ sta $296
+ jmp jump1
+Boot
+ sei
+ cld
+ ldx #$ff
+ txs
+ lda #0
+Clear
+ sta 0,x
+ dex
+ bne Clear
+ lda #2
+ sta $01
+ jmp Frame
+Setup
+ lda #0
+ sta shot
+ sta dy
+ sta ry
+ sta pulse
+ sta rest
+ sta clock
+ sta dir
+ sta source
+ lda #48
+ sta phase
+ lda #2
+ sta charge
+ lda #60
+ sta entry
+ lda #6
+ sta count
+ lda #1
+ ldx #5
+Fill
+ sta live,x
+ dex
+ bpl Fill
+ ldx wave
+ lda Tempo,x
+ sta attack
+ lda #16
+ sta sound
+ lda #6
+ cpx #4
+ bne Cue
+ lda #3
+Cue
+ sta tone
+ rts
+Tempo
+ byte 149,131,117,107,96
+Score
+ sed
+ clc
+ adc lo
+ sta lo
+ lda hi
+ adc #0
+ sta hi
+ bcc Exact
+ lda #$99
+ sta hi
+ sta lo
+Exact
+ cld
+ rts
+Audio
+ lda #0
+ sta $19
+ sta $1a
+ lda points
+ beq Fx
+ dec points
+ lda #8
+ sec
+ sbc points
+ asl
+ sta $17
+ lda #4
+ sta $15
+ lda #3
+ sta $19
+Fx
+ lda sound
+ beq Quiet
+ dec sound
+ lda tone
+ sta $16
+ lda sound
+ lsr
+ clc
+ adc #3
+ sta $18
+ lda #4
+ sta $1a
+Quiet
+ rts
