@@ -53,17 +53,22 @@ HudLoop
  cpx #5
  bne HudLoop
  sta $02
+ sta $2a ; consistent left margin on the first colored line; HMPs cleared in Prep
  lda #0
  sta $0e
  sta $0f
  sta $08 ; clear HUD ink before the first playfield positioning gap
+ ldx wave
+ lda Backdrop,x
+ sta $09
+ lda BorderMask,x
+ sta $0d
  lda temp
  sta $0a
  ldy #180
- lda #0
- sta band
- sta hit
- sta danger
+ cpx #2 ; X still contains wave after Backdrop lookup
+ bne NextBand
+ jmp ChromaBand
 NextBand
  ldx band
  lda ink,x
@@ -103,7 +108,7 @@ Position
  sta $0e
  sta $0f
  sta $08
- sta $09
+ bit temp ; 3 cycles, leave constant backdrop through adjacent bands
  sta $1c
  sta $2b
  bit $00
@@ -134,8 +139,8 @@ EndBands
  sec
  sta $02
  sta $1d
- bit temp
- bit temp
+ lda reserved81 ; invariant zero, same cycles as BIT/BIT
+ sta $09
  lda temp
 ShipPos
  sbc #15
@@ -149,6 +154,8 @@ ShipPos
  sta $11
  sta $02
  sta $2a
+ lda #0
+ sta $0d
  dey
  lda (bolt),y
  sta $1d
@@ -192,6 +199,66 @@ NoDive
  ora danger
  sta danger
  jmp jump0
+ChromaBand
+ ldx band
+ lda ink,x
+ sta $07
+ sta $2c
+ lda (bolt),y
+ sec
+ sta $02
+ sta $2a
+ sta $1d
+ nop
+ lda nx,x
+ChromaPosition
+ sbc #15
+ bcs ChromaPosition
+ eor #7
+ asl
+ asl
+ asl
+ asl
+ sta $21
+ sta $11
+ sta $02
+ sta $2a
+ dey
+ lda (bolt),y
+ sta $1d
+ dey
+ lda style,x
+ tax
+ lda #$30
+ nop
+ sta $0d
+ sta $2b ; after real HMOVE, clear all motion latches
+@chromarows
+@chromaline
+ lda #0
+ bit temp
+ sta $0e
+ sta $0f
+ sta $08
+ bit temp ; 3 cycles, leave constant backdrop through adjacent bands
+ sta $1c
+ sta $2b
+ bit $00
+ bpl ChromaMiss
+ lda band
+ clc
+ adc #1
+ sta hit
+ChromaMiss
+@chromaline
+ inc band
+ lda band
+ cmp #6
+ beq ChromaEnd
+ jmp ChromaBand
+ChromaEnd
+ jmp EndBands
+
 Craft
  ; 2x width. Two tires, chassis, side windows, roof and tall cannon.
  ; Bottom-up: right-facing side profile. Muzzle centered above the roof.
@@ -200,7 +267,3 @@ Craft
 Ground
  byte 0,0,0,0,0,$86
  ds 58,0
-
-PF0Style
- byte 0,$50,$50
- ds 21,0

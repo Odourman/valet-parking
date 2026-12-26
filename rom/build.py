@@ -35,16 +35,102 @@ for b in range(4):
  if b==3:
   line=' sta $02\n lda (bolt),y\n sta $1d\n dey\n'
   s=s.replace('@line',line)
-  rows=''
-  for j in range(16):
-   rows+=f" lda t{j}_5,x\n and quiet\n sta temp2\n lda t{j}_3,x\n sta $02\n sta $1c\n lda temp2\n sta $08\n lda (bolt),y\n sta $1d\n"
-   for k,r in [(1,14),(2,15)]:rows+=f' lda t{j}_{k},x\n sta ${r:02x}\n'
-   rows+=' dey\n'
+  s=s.replace('@chromaline',' sta $02\n sta $2a\n lda (bolt),y\n sta $1d\n dey\n')
+  # Style-major, page-contained raster tables. Two loops keep indexed reads fixed-cycle.
+  rows=""" txa
+ cmp #16
+ bcs HighStyle
+ asl
+ asl
+ asl
+ asl
+ tax
+ jmp LoRow
+HighStyle
+ and #15
+ asl
+ asl
+ asl
+ asl
+ tax
+ jmp HiRow
+"""
+  for group in ('Lo','Hi'):
+   rows+=f"""{group}Row
+ lda {group}Ink,x
+ and quiet
+ sta temp2
+ lda {group}Sprite,x
+ sta $02
+ sta $1c
+ lda temp2
+ sta $08
+ lda (bolt),y
+ sta $1d
+ lda {group}PF1,x
+ sta $0e
+ lda {group}PF2,x
+ sta $0f
+ dey
+ inx
+ txa
+ and #15
+ bne {group}Row
+ jmp RowsDone
+"""
+  rows+="RowsDone\n"
+  chroma=""" txa
+ asl
+ asl
+ asl
+ asl
+ tax
+ChromaRow
+ lda LoInk,x
+ and quiet
+ sta temp2
+ lda LoSprite,x
+ChromaVisible
+ sta $02
+ sta $2a
+ sta $1c
+ lda temp2
+ sta $08
+ lda (bolt),y
+ sta $1d
+ lda LoPF2,x
+ sta $0f
+ dey
+ inx
+ txa
+ and #15
+ beq ChromaLast
+ lda LoInk,x
+ and quiet
+ sta temp2
+ nop
+ nop
+ lda #0
+ sta $08
+ lda LoSprite,x
+ jmp ChromaVisible
+ChromaLast
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda #0
+ sta $08
+"""
+  s=s.replace('@chromarows',chroma)
   s=s.replace('@rows',rows)
   s+=at(3,0x400)+data('Zero',[0]*256)+at(3,0x500)+data('Beam',[0]*180+[2]*7+[0]*180)
   s+=at(3,0x700)+data('Rain',[0]*64+[2]*6+[0]*64)+data('Drone',[0]*64+[129,195,102,60,126,60,24,24]+[0]*64)
   s+=at(3,0x900)
-  offset=0x900
+  table_rows=[]
   for j in range(16):
    vals=[]
    for i in range(24):
@@ -56,20 +142,14 @@ for b in range(4):
      if j in (1,14):bits='1'*20
      core=[24,60,126,219,219,126,60,24]
     if i in (7,8):
-     # Four inward-facing notched inducers, upper/lower bands form complementary corners.
-     # PF mirrors horizontally. Omitted quadrant points at a central phantom surface.
      v=j if i==7 else 15-j
      cells=['0']*20
-     # Four actual inducers, quarter of each disc missing toward the inferred face.
-     shape=[0,0,6,6,15,15,15,15,15,15,12,12,12,12,4,0][v]
-     for u in range(4):
-      if shape&(8>>u):cells[14+u]='1'
-     bits=''.join(cells);fg=0xb6;core=[231,195,153,60,60,153,195,231]
+     shape=[0, 2, 7, 7, 7, 7, 7, 7, 4, 4, 4, 4, 4, 4, 0, 0][v]
+     for u in range(3):
+      if shape&(4>>u):cells[16+u]='1'
+     bits=''.join(cells);fg=0xc8;core=[231,195,153,60,60,153,195,231]
     if i in (9,10):
-     # Cafe Wall: black/near-white 8-clock tiles; single intermediate grey mortar row;
-     # half-tile offset. Same colour scheme in all live bands, no phase inversion.
-     q=(i-9)+(j>=8);bits=('1100'*6)[q:q+20];bg=0;fg=0x0e
-     if j==7:bits='1'*20;fg=0x06
+     bits='0'*20;fg=0;core=[231,195,153,60,60,153,195,231]
     if i in (11,12,13,22,23):
      # Implied giant face: separated inward corners, cheek/eye inducers,
      # no continuous outline. The empty central area remains physically black.
@@ -109,12 +189,12 @@ for b in range(4):
      fg=0x96
      core=[0,255,255,255,255,255,255,0]
     vals.append(pf(bits)+[core[j-4] if i and 4<=j<12 else 0,bg,fg])
-   for k,v in enumerate(zip(*vals)):
-    if k not in (1,2,3,5):continue
-    if offset%256+len(v)>256:
-     offset=(offset+255)&~255
-     s+=at(3,offset)
-    s+=data(f't{j}_{k}',v);offset+=len(v)
+   table_rows.append(vals)
+  for group,styles in [('Lo',range(16)),('Hi',range(16,24))]:
+   for k,label in [(1,'PF1'),(2,'PF2'),(3,'Sprite'),(5,'Ink')]:
+    s+=data(group+label,[table_rows[j][i][k] for i in styles for j in range(16)])
+ if b==3:
+  s+=data('PF0Style',[0,0x50,0x50]+[0]*21)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])
  s+=f'Limit{b}\n'+end(b)
 Path('all.asm').write_text(s)
 subprocess.run(['dasm','all.asm','-f3','-ogame.bin','-lgame.lst','-sgame.sym'],check=True)
