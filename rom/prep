@@ -90,6 +90,7 @@ Induced
  lsr
  lsr
  lsr
+ lsr
  sta temp2
  txa
  clc
