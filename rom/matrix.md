@@ -1,0 +1,23 @@
+# MAIN 02 • RC1 engineering notes
+
+The code baseline for the two clean builds is 7cce98b9bed27991bf39a45e96c36abef13b3c58. Later commits add verification tools and notes. The cart SHA-256 is 9c5bd8c922ff28ab9500f7c8f01d7da1eaa09f3f5e7b203ae1f4e76fa70857eb.
+
+## Hardware
+
+The 6507 sees the F6 window at $1000-$1FFF, mirrored at $F000. Common BIT at $FFC0/$FFC6/$FFCC/$FFD2 touches $FFF6..9 before JMP $F000. All vectors point at $FFD8 to select bank zero and JMP Boot. No stack crossings during bank transfers. No extra RAM. The first free offsets per bank before the common $FC0 tail are $32B, $45E, $7C0 and $F00. That leaves 3221, 2914, 2048 and 192 bytes in those intervals, excluding internal padding. The final bank reserves $F400 for a zero page of ROM, $F500 for the shot, $F700 for hazards and $F900..FEFF for the 16 x 6 x 16 tables. Two LUT columns are retained for optical experiments.
+
+RAM $80..9F stores game state, score, position, audio, events and scratch. $A0..B7 holds six positions, styles, colors and alive flags. $B8..BD holds beam, enemy shot and diver pointers. $BE..D1 holds HUD data, $D2..DF contains phase, controls, sound, digit scratch and the contrast mask. This reserves 96 bytes. $E0..FC is the 29-byte guard. The deepest stack use is three bytes ($FD..FF, JSR Split plus PHA). No scratch aliases stack. Cartridge setup uses the original V1 kit bootstrap with the shared X11 helper. The local xvfb-run file launches actual Xorg dummy with Xauthority in this host, not Xvfb.
+
+## Timing
+
+3 sync, 38 blank, 192 image and 29 overscan line slots. The 45 and 35 TIM64T loads include the initial short timer interval. Each zero window is polled before a synchronizing WSYNC. The blanking edge within the title line differs from the gameplay edge, but the first playfield write occurs after WSYNC. 12 HUD slots, six bands of 20 and a 60-line bay. Both position loops stay on their own CPU page. The shot value is prefetched before RESP to remove indexed page penalties from target X. HMOVE at CPU cycle 3 in each visible repositioning line, followed by HMCLR outside the critical period. 16 interior rows use aligned table groups and constant-time GRP1 at cycle 3. PF1/PF2 in the field complete by 25/32, before their first cells. HUD switches to the right half at 45/52. The bay uses P0 writes at 33, ship P1 by 25 and M1 by 18. Earliest diver X 46 and ship X 28. No live copies via NUSIZ, fixed 2-clock missiles. No reliance on HMOVE bars as game content. The longest observed visible WSYNC endpoint including title is 73. Instrument model counts CPU cycles and register endpoints, Stella stats and Gopher TV validate raster separately.
+
+The seven-row player beam advances four lines. Vertical overlap between successive footprints is three lines. A moving target spans eight rows. Enemy shot advances at most two rows with six rows of height. Hardware latches are cleared per band and associated with the band just emitted. The collision sweep is the overlapping visible footprint, with no extrapolation into masked-out cells. A simultaneous lethal hit takes priority over scoring. Shots and bodies entering the lower lane are independent, with P0 returning a bonus and M1 not shootable. No retained geometry in inactive bands.
+
+## Thirty research techniques
+
+1, 5, 10, 12, 14, 17, 20, 21, 22 and 24 drive Y reuse, PF masks, positioning, palette changes, split kernels, projectile ownership, collision identity, timer scheduling, stack accounting and tables. 7 is used on title and HUD. 8 informs the doubled HUD rows. 3 is spatial striping only. 6 was probed with double width and rejected for final nodes. 2, 9, 13, 15, 16, 18, 19 and 26 were considered. Rewriting GRP for extra copies uses the cycles occupied by the optical surface. Copies complicate independent missile behavior. Reflected PF and asymmetric status suffice without player reflection, VDEL, score mode, priority tricks, 48-pixel HUD or horizontal timing scroll. 4, 11, 23 and 25 were rejected for flicker, timing or portability risk. 27 through 30 are outside standard F6. The archives for LET ME OUT!, SHOP 'N DROP!, WRONG TRACK!, THE CABIN, THE SKRAUN and MELLANRUM motivate the separation between frame timing, pixel location and actual collisions.
+
+## Review checklist
+
+Start with CALM if sensitive to patterns. FIRE starts, hold to shoot. UP supplies two 45-play-update focus charges in each wave. A damage event pauses countdown for one frame. SELECT toggles the title and result display. RESET starts a fresh game. The optional precision intermission is omitted to preserve the direct five-wave loop. Recheck all clock and collision evidence separately before approval. Human perceptual strength and physical console compatibility remain open.
