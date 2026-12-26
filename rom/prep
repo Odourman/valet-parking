@@ -13,6 +13,32 @@
  beq Running
  jmp jump2
 Running
+ ; Independent optical cadence: exactly 300 rendered gameplay frames.
+ lda wave
+ cmp #1
+ bne DriftReset
+ inc driftLo
+ bne DriftNoCarry
+ inc driftPhaseHi
+DriftNoCarry
+ lda driftPhaseHi
+ and #1
+ beq DriftReady
+ lda driftLo
+ cmp #44
+ bcc DriftReady
+ lda #0
+ sta driftLo
+ inc driftPhaseHi
+ lda driftPhaseHi
+ and #6
+ sta driftPhaseHi
+ jmp DriftReady
+DriftReset
+ lda #0
+ sta driftLo
+ sta driftPhaseHi
+DriftReady
  lda #$3c
  ldx shield
  beq Orange
@@ -85,11 +111,7 @@ Induced
  clc
  adc DriftX,x
  sta temp
- lda clock
- lsr
- lsr
- lsr
- lsr
+ lda driftPhaseHi
  lsr
  sta temp2
  txa
