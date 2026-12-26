@@ -26,3 +26,11 @@ Date: 2026-12-26
 Build source 7cce98b9bed27991bf39a45e96c36abef13b3c58. ROM SHA-256 `9c5bd8c922ff28ab9500f7c8f01d7da1eaa09f3f5e7b203ae1f4e76fa70857eb`. Two fresh identical DASM builds. Standard F6, 16384 bytes NTSC, 128 bytes RIOT. V1 SMOKE_PASS via the shared helper and Xorg dummy adapter. See rom/README.md and rom/matrix.md.
 
 Stella reported 262 lines on 110090 post-startup samples. The separate cycle model stepped 110100 intervals. Gopher recorded 4572 debugger frames of 262 lines with three sync lines. Gopher's STICK FIRE command failed. Its full-cycle test supplied initial coordinates for 70 shots. Stella exercised joystick FIRE with no RAM injection. The physical console, perceptual strength and independent review remain open. No release decision or merge.
+
+
+## RC2 – MAIN III, submitted for playtest and independent Verification (2026-12-26)
+RC1 stays frozen. Separate branch `dot/false-signal-rc2-holistic`; build commit `cdb72847ca3172c4f815ad28e8f43e4bb27d699c`; ROM SHA-256 `e21af0ccb159c5f3f4d13e02b1bb2e932fdad4a69309d3adf7811d33b7b7fd1d`.
+
+[ROM](https://drive.google.com/uc?export=download&id=1ogIHwViTB5dbiyq878d2EwXjOBVxtNKW) · [gameplay](https://drive.google.com/file/d/1FkP9D6sDErHYBC0sK1VspBJxmsnLly0u/view) · [report](https://drive.google.com/file/d/1lYu-gjGm2jlMyDfxWSmhrbNFRpRCZc2U/view) · [complete evidence ZIP](https://drive.google.com/file/d/11xWMjNJ9bNIgXNI-k_pBGx-cQIK-Gn-W/view) SHA `f5dd8b865bf8b57b1f3cfa40db6fce5bf26263c43a447bc020e918ef74b9e869`.
+
+Actual SMOKE_PASS, 201982 mature 262-line emulator frames, 100991 stable-state matched pairs. Native controller FIRE qualified; actual full 9599-frame 60Hz video and matching OPTIC/CALM frame audit, no sprite geometry or collision mismatch in 9489 game frames; boss two hits per core, car and straight ground. Footsteps, Drift, Phantom, Ponzo replaces Tilt Grid, False Giant. Human perception (especially Phantom), physical console and independent Verification remain NOT TESTED. No merge or release.
