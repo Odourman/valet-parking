@@ -1,0 +1,97 @@
+--- a/rom/field
++++ b/rom/field
+@@ -59,7 +59,7 @@
+  sta $0f
+  sta $08 ; clear HUD ink before the first playfield positioning gap
+  ldx wave
+- lda Backdrop,x
++ lda phantomBG
+  sta $09
+  lda BorderMask,x
+  sta $0d
+@@ -224,7 +224,7 @@
+ ChromaGapDraw
+  lda (phantomPtr),y
+  sta $0f
+- lda #$c8
++ lda phantomInk
+  and quiet
+  sta $08
+  dey
+@@ -265,7 +265,7 @@
+  sta $1d
+  lda (phantomPtr),y
+  sta $0f
+- lda #$c8
++ lda phantomInk
+  and quiet
+  sta $08
+  dey
+@@ -280,7 +280,7 @@
+  sta $1d
+  lda (phantomPtr),y
+  sta $0f
+- lda #$c8
++ lda phantomInk
+  and quiet
+  sta $08
+  dey
+--- a/rom/prep
++++ b/rom/prep
+@@ -13,9 +13,18 @@
+  beq Running
+  jmp jump2
+ Running
++ lda #0
++ sta phantomBG
+  lda wave
+  cmp #2
+  bne PulsePointersReady
++ lda tick
++ and #1
++ tax
++ lda PhantomBGTable,x
++ sta phantomBG
++ lda PhantomInkTable,x
++ sta phantomInk
+  lda tick
+  lsr
+  lsr
+@@ -429,3 +438,8 @@
+ 
+ PulseSecondHi
+  byte >(PulseFrame0-61),>(PulseFrame1-61),>(PulseFrame2-61),>(PulseFrame3-61),>(PulseFrame4-61),>(PulseFrame5-61),>(PulseFrame6-61),>(PulseFrame7-61),>(PulseFrame7-61),>(PulseFrame6-61),>(PulseFrame5-61),>(PulseFrame4-61),>(PulseFrame3-61),>(PulseFrame2-61),>(PulseFrame1-61),>(PulseFrame0-61)
++
++PhantomBGTable
++ byte $64,$c8
++PhantomInkTable
++ byte $c8,$64
+--- a/rom/ram
++++ b/rom/ram
+@@ -68,3 +68,6 @@
+ spiderSide=$e8
+ 
+ spiderAge=$e9 ; controller-update age; entry clip and horizontal introduction
++
++phantomBG=$ea
++phantomInk=$eb
+--- a/rom/build.py
++++ b/rom/build.py
+@@ -86,7 +86,7 @@
+  asl
+  tax
+ ChromaRow
+- lda #$c8
++ lda phantomInk
+  and quiet
+  sta temp2
+  lda #0
+@@ -107,7 +107,7 @@
+  txa
+  and #15
+  beq ChromaLast
+- lda #$c8
++ lda phantomInk
+  and quiet
+  sta temp2
+  nop
