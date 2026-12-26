@@ -175,13 +175,20 @@ ChromaLast
      if 5<=j<11:cells[13]='1'
      bits=''.join(cells);fg=0x46;core=[60,126,255,219,219,255,126,60]
     if 16<=i<=21:
-     # Ponzo corridor: paired perspective guides converge at the upper end.
-     # Logical targets have identical eight-clock widths and six-raster height.
-     y=(i-16)*20+j
-     u=14-y//11
-     bits=('0'*u+'11'+'0'*20)[:20]
-     fg=0x96
-     core=[0,255,255,255,255,255,255,0]
+     # Ouchi: physically stationary rectilinear textures meet orthogonally.
+     k=(i-16)%3
+     outer_phase=(k==2)
+     cells=['0']*20
+     for u in range(4,20):
+      if k and u>=10:
+       # 8 color-clock by 4 raster check; symmetric half-cell at centre.
+       cells[u]=str(((u+1)//2+j//4+int(outer_phase))&1)
+      else:
+       # 4 color-clock by 20 raster check. Outer bands alternate in phase.
+       cells[u]=str((u+int(outer_phase))&1)
+     bits=''.join(cells)
+     fg=0x0a
+     core=[0,255,255,255,255,255,255,0] if i<19 else [0]*8
     vals.append(pf(bits)+[core[j-4] if i and 4<=j<12 else 0,bg,fg])
    table_rows.append(vals)
   for group,styles in [('Lo',range(16)),('Hi',range(16,24))]:
