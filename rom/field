@@ -59,14 +59,14 @@ HudLoop
  sta $0f
  sta $08 ; clear HUD ink before the first playfield positioning gap
  ldx wave
- lda Backdrop,x
+ lda.w phantomBG
  sta $09
  lda BorderMask,x
  sta $0d
  lda temp
  sta $0a
  ldy #180
- cpx #2 ; X still contains wave after Backdrop lookup
+ cpx #2 ; X still contains wave after background lookup
  bne NextBand
  jmp ChromaBand
 NextBand
