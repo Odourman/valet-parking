@@ -201,9 +201,37 @@ NoDive
  jmp jump0
 ChromaBand
  ldx band
- lda ink,x
- sta $07
- sta $2c
+ jmp ChromaStart
+ChromaGap19
+ ; r19: draw a real optical row whenever inside a motif.
+ sta $02
+ sta $2a
+ lda (bolt),y
+ sta $1d
+ cpx #3
+ bne ChromaNotHandoff
+ jmp ChromaHandoff
+ChromaNotHandoff
+ cpx #6
+ bne ChromaGapDraw
+ jmp ChromaEnd
+ChromaGapDraw
+ lda (phantomPtr),y
+ sta $0f
+ lda #$c8
+ and quiet
+ sta $08
+ dey
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda #0
+ sta $08
+ sta $0f
+ChromaStart
  lda (bolt),y
  sec
  sta $02
@@ -221,26 +249,36 @@ ChromaPosition
  asl
  sta $21
  sta $11
+ lda ink,x ; same band, P1 art still zero during positioning
+ sta $07
+ sta $2c
  sta $02
  sta $2a
  dey
  lda (bolt),y
  sta $1d
+ lda (phantomPtr),y
+ sta $0f
+ lda #$c8
+ and quiet
+ sta $08
  dey
  lda style,x
  tax
- lda #$30
- nop
- sta $0d
  sta $2b ; after real HMOVE, clear all motion latches
 @chromarows
-@chromaline
- lda #0
- bit temp
- sta $0e
+ ; r18: retain the animated backdrop through the first inter-band gap.
+ sta $02
+ sta $2a
+ lda (bolt),y
+ sta $1d
+ lda (phantomPtr),y
  sta $0f
+ lda #$c8
+ and quiet
  sta $08
- bit temp ; 3 cycles, leave constant backdrop through adjacent bands
+ dey
+ lda #0
  sta $1c
  sta $2b
  bit $00
@@ -250,13 +288,22 @@ ChromaPosition
  adc #1
  sta hit
 ChromaMiss
-@chromaline
- inc band
- lda band
- cmp #6
- beq ChromaEnd
- jmp ChromaBand
+ ldx band
+ inx
+ stx band
+ lda #0
+ sta $08
+ sta $0f
+ jmp ChromaGap19
+ChromaHandoff
+ dey
+ lda phantomSecond
+ sta phantomPtr
+ lda phantomSecond+1
+ sta phantomPtr+1
+ jmp ChromaStart
 ChromaEnd
+ dey
  jmp EndBands
 
 Craft

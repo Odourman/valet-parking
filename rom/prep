@@ -13,6 +13,21 @@
  beq Running
  jmp jump2
 Running
+ lda wave
+ cmp #2
+ bne PulsePointersReady
+ lda tick
+ and #15
+ tax
+ lda PulseFirstLo,x
+ sta phantomPtr
+ lda PulseFirstHi,x
+ sta phantomPtr+1
+ lda PulseSecondLo,x
+ sta phantomSecond
+ lda PulseSecondHi,x
+ sta phantomSecond+1
+PulsePointersReady
  ; Independent optical cadence: exactly 480 rendered gameplay frames.
  lda wave
  cmp #1
@@ -338,3 +353,15 @@ Pair
 
 PhantomStyles
  byte 7,9,8,7,9,8
+
+PulseFirstLo
+ byte <(PulseFrame0-121),<(PulseFrame1-121),<(PulseFrame2-121),<(PulseFrame3-121),<(PulseFrame4-121),<(PulseFrame5-121),<(PulseFrame6-121),<(PulseFrame7-121),<(PulseFrame7-121),<(PulseFrame6-121),<(PulseFrame5-121),<(PulseFrame4-121),<(PulseFrame3-121),<(PulseFrame2-121),<(PulseFrame1-121),<(PulseFrame0-121)
+
+PulseFirstHi
+ byte >(PulseFrame0-121),>(PulseFrame1-121),>(PulseFrame2-121),>(PulseFrame3-121),>(PulseFrame4-121),>(PulseFrame5-121),>(PulseFrame6-121),>(PulseFrame7-121),>(PulseFrame7-121),>(PulseFrame6-121),>(PulseFrame5-121),>(PulseFrame4-121),>(PulseFrame3-121),>(PulseFrame2-121),>(PulseFrame1-121),>(PulseFrame0-121)
+
+PulseSecondLo
+ byte <(PulseFrame0-61),<(PulseFrame1-61),<(PulseFrame2-61),<(PulseFrame3-61),<(PulseFrame4-61),<(PulseFrame5-61),<(PulseFrame6-61),<(PulseFrame7-61),<(PulseFrame7-61),<(PulseFrame6-61),<(PulseFrame5-61),<(PulseFrame4-61),<(PulseFrame3-61),<(PulseFrame2-61),<(PulseFrame1-61),<(PulseFrame0-61)
+
+PulseSecondHi
+ byte >(PulseFrame0-61),>(PulseFrame1-61),>(PulseFrame2-61),>(PulseFrame3-61),>(PulseFrame4-61),>(PulseFrame5-61),>(PulseFrame6-61),>(PulseFrame7-61),>(PulseFrame7-61),>(PulseFrame6-61),>(PulseFrame5-61),>(PulseFrame4-61),>(PulseFrame3-61),>(PulseFrame2-61),>(PulseFrame1-61),>(PulseFrame0-61)

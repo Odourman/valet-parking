@@ -60,3 +60,6 @@ follow=$e1
 ; Wave-2 visual phase only. $E2 low frame timer; $E3 bits 1..2 phase, bit 0 high timer.
 driftLo = $e2
 driftPhaseHi = $e3
+
+phantomPtr=$e4
+phantomSecond=$e6
