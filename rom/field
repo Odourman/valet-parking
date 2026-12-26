@@ -1,0 +1,185 @@
+WaitV
+ lda $284
+ bne WaitV
+ sta $02
+ sta $01
+ lda #$ae
+ sta $08
+ ldx #0
+HudLoop
+ sta $02
+ lda hud,x
+ sta $0e
+ lda hud+5,x
+ sta $0f
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda right,x
+ sta $0e
+ lda right+5,x
+ sta $0f
+ sta $02
+ lda hud,x
+ sta $0e
+ lda hud+5,x
+ sta $0f
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda right,x
+ sta $0e
+ lda right+5,x
+ sta $0f
+ inx
+ cpx #5
+ bne HudLoop
+ sta $02
+ lda #0
+ sta $0e
+ sta $0f
+ lda #1
+ sta $0a
+ ldy #180
+ lda #0
+ sta band
+ sta hit
+ sta danger
+NextBand
+ ldx band
+ lda ink,x
+ sta $07
+ sta $2c
+ lda (bolt),y
+ sec
+ sta $02
+ sta $1d
+ bit temp
+ nop
+ lda nx,x
+Position
+ sbc #15
+ bcs Position
+ eor #7
+ asl
+ asl
+ asl
+ asl
+ sta $21
+ sta $11
+ sta $02
+ sta $2a
+ dey
+ lda (bolt),y
+ sta $1d
+ dey
+ lda style,x
+ tax
+@rows
+@line
+ lda #0
+ sta $0d
+ sta $0e
+ sta $0f
+ sta $09
+ sta $1c
+ sta $2b
+ bit $00
+ bpl Miss
+ lda band
+ clc
+ adc #1
+ sta hit
+Miss
+@line
+ inc band
+ lda band
+ cmp #6
+ beq EndBands
+ jmp NextBand
+EndBands
+ lda shipcolor
+ sta $07
+ lda ship
+ sec
+ sbc #27
+ sta temp
+ sta $2c
+ lda (bolt),y
+ sec
+ sta $02
+ sta $1d
+ bit temp
+ bit temp
+ lda temp
+ShipPos
+ sbc #15
+ bcs ShipPos
+ eor #7
+ asl
+ asl
+ asl
+ asl
+ sta $21
+ sta $11
+ sta $02
+ sta $2a
+ dey
+ lda (bolt),y
+ sta $1d
+ dey
+Bay
+@line
+ lda (drop),y
+ sta $1e
+ lda Craft,y
+ sta $1c
+ lda (alien),y
+ sta $1b
+ cpy #0
+ bne Bay
+ sta $02
+ lda #2
+ sta $01
+ lda #35
+ sta $296
+ lda #0
+ sta $1b
+ sta $1c
+ sta $1d
+ sta $1e
+ sta $2b
+ bit $00
+ bvc NoDive
+ lda #7
+ sta hit
+NoDive
+ lda $07
+ and #$80
+ sta danger
+ lda $01
+ and #$40
+ ora danger
+ sta danger
+ jmp jump0
+Craft
+ byte 0,0,0,0,0,0,129,219,255,126,60,60,24,24
+ ds 48,0

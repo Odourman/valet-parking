@@ -1,0 +1,13 @@
+# FALSE SIGNAL! RC1
+
+Source for Odourman/valet-parking issue 2. Run the shared V1 bootstrap first. With its DASM 2.20.14.1 on PATH, run `python3 build.py` from this directory. No data downloads or generated input required. Output game.bin is the F6 NTSC cartridge. Expected SHA-256 is `9c5bd8c922ff28ab9500f7c8f01d7da1eaa09f3f5e7b203ae1f4e76fa70857eb`.
+
+The four banks start with play, prep, title and field respectively. The Python generator supplies row graphics, text bitmaps, score code, common trampolines, reset vectors and data tables. For a build from a clean checkout the Python standard library suffices. No extra RAM or undocumented CPU instructions.
+
+## Verification
+
+Run the independent check from the evidence archive root using the included game subdirectory. Keep a clean copy of evidence elsewhere. Set PATH and LD_LIBRARY_PATH to the qualified kit. The optional Xorg dummy adapter requires bash, Xorg with dummy driver, xdpyinfo and xauth. Run `bash game/replay.sh` and check for zero unexpected object pixels, zero geometry differences, the 262 glyph, and the correct video length before running `bash game/encode.sh`. SDL presentation can skip frames on different hosts. Re-run or diagnose a mismatch, never substitute frames. Audio capture requests 800 stereo samples per displayed frame in whole 512-sample callback blocks. The clock adapter is for local capture only. It is not part of the cartridge.
+
+The diagnostic C++ subset model is independent of Stella's SDL output but is specific to this ROM. It models INTIM zero windows, page penalties, WSYNC stalls, F6, per-line sprite mask overlap and memory. It does not model analog TV or electrical quirks. Build with `g++ -O3 audit.cpp -o audit`. Invoke `./audit input_file 0 trace.csv` with initial bank 0..3. Trace columns are frame and RAM $80..DF decimal, sampled on VBLANK release. Map them with ram. Hit/danger and band refer to prior raster, style/nx to the current one. The input file contains one byte per frame, bits 0..5 FIRE, left, right, UP, SELECT, RESET. A displayed Stella frame in the qualified RC1 normal run corresponds to trace index frame minus two. The calibration applies only to that run.
+
+Stress in a fresh directory with game as a child requires compiling game/tap.c to ./tap.so using gcc -O2 -shared -fPIC -ldl, then running `xvfb-run -a python3 game/stress.py` with the qualified paths and the two SDL variables from replay.sh. The ten S directories contain actual sampled input and stats masks. Run game/summary.py and inspect the glyph. Do not mix stress results with the single-threaded capture, Gopher regression or cycle model. The static checks and model do not replace independent Verification or human assessment.

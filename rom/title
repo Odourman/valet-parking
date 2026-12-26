@@ -1,0 +1,80 @@
+; Bank 2. Four 40-cell panels, one stable phase per selection.
+ lda #0
+ sta $0a
+ lda mode
+ beq Base
+ lda #48
+Base
+ ldx state
+ beq Top
+ clc
+ adc #96
+Top
+ tax
+ clc
+ adc #48
+ sta temp
+TitleWait
+ lda $284
+ bne TitleWait
+ sta $01
+ cpx #96
+ bcc Row
+ txa
+ clc
+ adc #3
+ tax
+ ldy #0
+ScoreLine
+ sta $02
+ lda #$ae
+ sta $08
+ lda hud,y
+ sta $0e
+ lda hud+5,y
+ sta $0f
+ sta $02
+ iny
+ cpy #5
+ bne ScoreLine
+ sta $02
+ lda #0
+ sta $0e
+ sta $0f
+ sta $02
+Row
+ ldy #4
+RepeatRow
+ sta $02
+ lda Tint,x
+ sta $08
+ lda Panel0,x
+ sta $0d
+ lda Panel1,x
+ sta $0e
+ lda Panel2,x
+ sta $0f
+ bit temp
+ nop
+ nop
+ lda Panel3,x
+ sta $0d
+ lda Panel4,x
+ sta $0e
+ lda Panel5,x
+ sta $0f
+ dey
+ bne RepeatRow
+ inx
+ cpx temp
+ bne Row
+ sta $02
+ lda #2
+ sta $01
+ lda #35
+ sta $296
+ lda #0
+ sta $0d
+ sta $0e
+ sta $0f
+ jmp jump0
