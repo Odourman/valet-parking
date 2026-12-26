@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Diagnostic host adapter: Xorg dummy TCP backend, NOT Xvfb.
+set -euo pipefail
+size=1024x768
+while [[ $# -gt 0 ]]; do
+ case "$1" in -a) shift;; -s) [[ "$2" =~ ([0-9]+)x([0-9]+)x24 ]] && size="${BASH_REMATCH[1]}x${BASH_REMATCH[2]}"; shift 2;; *) break;; esac
+done
+[[ $# -gt 0 ]] || exit 2
+case "$size" in 640x480) width=640; height=480; clock=25.175; h='640 656 752 800'; v='480 490 492 525';; 1024x768) width=1024; height=768; clock=65; h='1024 1048 1184 1344'; v='768 771 777 806';; *) exit 2;; esac
+scratch=$(mktemp -d); pid=''; trap '[[ -z "$pid" ]] || { kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }; rm -rf "$scratch"' EXIT
+cat > "$scratch/config" <<CFG
+Section "Device"
+ Identifier "dummy"
+ Driver "dummy"
+ VideoRam 16384
+EndSection
+Section "Monitor"
+ Identifier "monitor"
+ HorizSync 5-1000
+ VertRefresh 5-200
+ Modeline "$size" $clock $h $v
+EndSection
+Section "Screen"
+ Identifier "screen"
+ Device "dummy"
+ Monitor "monitor"
+ DefaultDepth 24
+ SubSection "Display"
+  Depth 24
+  Modes "$size"
+ EndSubSection
+EndSection
+CFG
+mkdir -m 1777 -p /tmp/.X11-unix
+exec 8>/tmp/false-signal-x11-launch.lock
+flock 8
+for num in $(seq 173 190); do [[ ! -e /tmp/.X${num}-lock ]] && break; done
+cookie=$(python3 -c 'import secrets;print(secrets.token_hex(16))')
+xauth -f "$scratch/auth" add "127.0.0.1:$num" . "$cookie" >/dev/null 2>&1
+/usr/lib/xorg/Xorg ":$num" -noreset -nolisten unix -listen tcp -auth "$scratch/auth" -config "$scratch/config" -logfile "$scratch/xorg.log" >"$scratch/server.log" 2>&1 8>&- & pid=$!
+for _ in $(seq 1 40); do
+ kill -0 "$pid" 2>/dev/null || { cat "$scratch/server.log" >&2; exit 1; }
+ if DISPLAY="127.0.0.1:$num" XAUTHORITY="$scratch/auth" xdpyinfo >/dev/null 2>&1; then break; fi
+ sleep .1
+done
+actual=$(DISPLAY="127.0.0.1:$num" XAUTHORITY="$scratch/auth" xdpyinfo | awk '/dimensions:/{print $2; exit}')
+[[ "$actual" = "$size" ]] || { echo "Wrong Xorg dimensions: $actual expected $size" >&2; exit 1; }
+flock -u 8
+DISPLAY="127.0.0.1:$num" XAUTHORITY="$scratch/auth" "$@"
