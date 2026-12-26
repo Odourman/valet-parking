@@ -88,6 +88,8 @@ Induced
  lda clock
  lsr
  lsr
+ lsr
+ lsr
  sta temp2
  txa
  clc
@@ -102,11 +104,11 @@ Phantom
  clc
  adc ArchX,x
  sta temp
- txa
- and #1
- clc
- adc #7
+ lda PhantomStyles,x
+ nop
+ nop
  jmp Stamp
+ ds 1,$ea
 Tilt
  lda phase
  lsr
@@ -254,6 +256,9 @@ HaveRain
 HaveDrone
  lda #0
  sta $0a
+ sta band
+ sta hit
+ sta danger
  lda wave
  cmp #1
  lda #0
@@ -307,3 +312,6 @@ PonzoX
  byte 40,44,26,48,18,40
 Pair
  byte 0,0,44,44,21,21
+
+PhantomStyles
+ byte 7,9,8,7,9,8
