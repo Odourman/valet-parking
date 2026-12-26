@@ -232,7 +232,13 @@ Positioned
  lda #0
  sta $2b
  ldx #0
+ lda dy
+ beq ShotX
+ lda dx
+ jmp PositionP0
+ShotX
  lda rx
+PositionP0
  jsr PlaceEnemyShot
  ldx #2
  lda sx
@@ -259,10 +265,6 @@ Positioned
  lda #$10
  sta $04
  sta $05
- lda #0
- sta drop
- lda #$f4
- sta drop+1
  lda shot
  bne HaveBeam
  lda #$f4
@@ -277,6 +279,69 @@ HaveBeam
  lda #0
  sta alien
 HaveEnemy
+ ; upper field always uses the shot pointer; Bay normally mirrors it.
+ lda alien
+ sta drop
+ lda alien+1
+ sta drop+1
+ lda dy
+ beq HaveBayArt
+ ; Spider in bay only. Pointer is one row earlier, matching existing Bay Y.
+ lda spiderAge
+ cmp #3
+ bcs SpiderNormal
+ lda #181
+ ldx #$f4
+ bne SpiderPointer
+SpiderNormal
+ lda dy
+ cmp #32
+ bcs SpiderAB
+ lda wave
+ and #1
+ beq SpiderAB
+ lda tick
+ and #4
+ beq SpiderAB
+ lda #223
+ ldx #$f7
+ bne SpiderPointer
+SpiderAB
+ lda wave
+ asl
+ asl
+ eor tick
+ and #4
+ beq SpiderPoseA
+ lda #123
+ bne SpiderPoseSelected
+SpiderPoseA
+ lda #197
+SpiderPoseSelected
+ ldx #$f7
+SpiderPointer
+ sec
+ sbc dy
+ sta drop
+ stx drop+1
+ lda spiderSide
+ beq SpiderReflectLeft
+ lda #8
+ bne SpiderReflectSet
+SpiderReflectLeft
+ lda #0
+SpiderReflectSet
+ sta $0b
+ lda wave
+ and #1
+ beq WideSpider
+ lda #$10
+ bne SpiderSize
+WideSpider
+ lda #$15
+SpiderSize
+ sta $04
+HaveBayArt
  lda #0
  sta $0a
  sta band

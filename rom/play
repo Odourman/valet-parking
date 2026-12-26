@@ -279,21 +279,60 @@ Back
  bne Lower
  dec dir
 Lower
- ; The only enemy threat is a real shot from a living core.
+ ; A real core-origin shot and a side spider never share the active P0 slot.
  lda ry
- beq Threat
+ beq MoveSpider
  sec
  sbc #2
  bcs StoreEnemyShot
  lda #0
 StoreEnemyShot
  sta ry
+MoveSpider
+ ; Side-running spider: chase during the upper descent, commit before reaching the fish.
+ lda dy
+ beq Threat
+ inc spiderAge
+ lda spiderAge
+ cmp #8
+ bcc SpiderSeek
+ lda dy
+ cmp #35
+ bcc SpiderCommit
+ lda tick
+ and #1
+ bne SpiderSeek
+ dec dy
+SpiderSeek
+ ldx wave
+ lda ship
+ clc
+ adc SpiderAim,x
+ sta temp
+ lda SpiderSpeed,x
+ tax
+SpiderStep
+ lda dx
+ cmp temp
+ beq Threat
+ bcc SpiderRight
+ dec dx
+ jmp SpiderNext
+SpiderRight
+ inc dx
+SpiderNext
+ dex
+ bne SpiderStep
+ jmp Threat
+SpiderCommit
+ dec dy
 Threat
  dec attack
  beq AttackNow
  jmp Done
 AttackNow
  lda ry
+ ora dy
  beq FreeThreat
  lda #8
  sta attack
@@ -304,6 +343,16 @@ FreeThreat
  bne LiveSource
  jmp Reload
 LiveSource
+ ; Two real shots, then an occasional side-entry spider. Keep the shot's origin and speed intact.
+ inc pattern
+ lda pattern
+ cmp #3
+ bcc ShotNow
+ lda #0
+ sta pattern
+ jmp DiveNow
+ShotNow
+ ldx source
  ; nx is the same rendered core position from the just-completed frame.
  lda nx,x
  clc
@@ -315,6 +364,26 @@ LiveSource
  ldx #2
  jsr ThreatSound
  jmp Reload
+DiveNow
+ ; Alternate from actual visible left/right screen edge. No interior spawn.
+ lda spiderSide
+ eor #1
+ sta spiderSide
+ beq SpiderSpawnLeft
+ ldx wave
+ lda SpiderRightEdge,x
+ bne SpiderSpawn
+SpiderSpawnLeft
+ lda #0
+SpiderSpawn
+ sta dx
+ lda #0
+ sta spiderAge
+ lda #48
+ sta dy
+ lda #14
+ ldx #7
+ jsr ThreatSound
 Reload
  ldx wave
  lda Tempo,x
@@ -416,6 +485,12 @@ Tempo
  byte 112,101,108,92,75
 EnemyY
  byte 160,140,120,100,80,60
+SpiderSpeed
+ byte 3,3,4,3,4
+SpiderAim
+ byte $ff,4,$ff,4,$ff
+SpiderRightEdge
+ byte 143,152,143,152,143
 Score
  sed
  clc
