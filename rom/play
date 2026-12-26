@@ -45,7 +45,7 @@ NewGame
  sta sound
  sta points
  sta lastup
- sta follow
+ sta spiderTarget
  sta pattern
  sta fishFacing
  lda tick
@@ -93,7 +93,7 @@ Mortal
  sta dy
  sta ry
  sta shot
- sta follow
+ sta spiderTarget
  lda #104
  sta shield
  lda #116
@@ -168,7 +168,7 @@ Award
  lda #0
  sta dy
  sta ry
- sta follow
+ sta spiderTarget
  sta pulse
  lda #24
  sta rest
@@ -306,7 +306,7 @@ Lower
 StoreEnemyShot
  sta ry
 MoveSpider
- ; Side-running spider: chase during the upper descent, commit before reaching the fish.
+ ; Side-running spider: approach the fixed entry target, never track live ship.
  lda dy
  beq Threat
  inc spiderAge
@@ -334,15 +334,11 @@ LowSpider
  dec dy
 SpiderSeek
  ldx wave
- lda ship
- clc
- adc SpiderAim,x
- sta temp
  lda SpiderSpeed,x
  tax
 SpiderStep
  lda dx
- cmp temp
+ cmp spiderTarget
  beq Threat
  bcc SpiderRight
  dec dx
@@ -353,6 +349,8 @@ SpiderNext
  dex
  bne SpiderStep
  jmp Threat
+ ; Preserve all downstream addresses (no cycles, unreachable after JMP).
+ ds 8,$ea
 SpiderCommit
  dec dy
 Threat
@@ -405,9 +403,9 @@ DiveNow
 SpiderSpawnLeft
  lda #0
 SpiderSpawn
- sta dx
- lda #0
- sta spiderAge
+ jmp CaptureSpiderTarget
+ ds 3,$ea
+SpiderSpawnContinue
  lda #170
  sta dy
  lda #14
@@ -475,7 +473,7 @@ Setup
  sta clock
  sta dir
  sta source
- sta follow
+ sta spiderTarget
  sta pattern
  lda #48
  sta phase
@@ -656,3 +654,15 @@ NarrowHit
  byte $80,$c0,$60,$30,$18,$0c,$06,$03,$01
 NarrowHitRev
  byte $01,$03,$06,$0c,$18,$30,$60,$c0,$80
+
+; Spawn-only gateway uses unused ROM, no extra stack or bank switch.
+CaptureSpiderTarget
+ sta dx
+ ldx wave
+ lda ship
+ clc
+ adc SpiderAim,x
+ sta spiderTarget
+ lda #0
+ sta spiderAge
+ jmp SpiderSpawnContinue

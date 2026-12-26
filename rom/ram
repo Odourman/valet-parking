@@ -55,7 +55,7 @@ rev=$da
 digits=$db
 quiet=$df
 pattern=$e0
-follow=$e1
+spiderTarget=$e1 ; fixed X anchor captured on side-entry spawn; former unused follow
 
 ; Wave-2 visual phase only. $E2 low frame timer; $E3 bits 1..2 phase, bit 0 high timer.
 driftLo = $e2
