@@ -1,0 +1,286 @@
+; Bank 1. Render state and status display.
+ lda hi
+ jsr Split
+ stx digits
+ sty digits+1
+ lda lo
+ jsr Split
+ stx digits+2
+ sty digits+3
+@digits
+ lda state
+ cmp #1
+ beq Running
+ jmp jump2
+Running
+ lda #$3c
+ ldx shield
+ beq Orange
+ lda #$2e
+Orange
+ sta shipcolor
+ lda pulse
+ ora mode
+ beq Full
+ lda #0
+ beq Mask
+Full
+ lda #$ff
+Mask
+ sta quiet
+ ldx #5
+PrepRow
+ lda phase
+ sta temp
+ lda wave
+ beq Steps
+ cmp #1
+ beq Induced
+ cmp #2
+ beq Phantom
+ cmp #3
+ beq Tilt
+ lda phase
+ lsr
+ lsr
+ clc
+ adc BossX,x
+ sta temp
+ lda count
+ cmp #4
+ bcs Whole
+ txa
+ and #1
+ clc
+ adc #14
+ bne BossStamp
+Whole
+ lda BossStyle,x
+BossStamp
+ jmp Stamp
+Steps
+ lda phase
+ lsr
+ clc
+ adc Pair,x
+ sta temp
+EvenStep
+ lda #1
+ jmp Stamp
+Induced
+ lda phase
+ lsr
+ lsr
+ clc
+ adc DriftX,x
+ sta temp
+ lda clock
+ lsr
+ lsr
+ lsr
+ sta temp2
+ txa
+ clc
+ adc temp2
+ and #3
+ clc
+ adc #3
+ jmp Stamp
+Phantom
+ lda phase
+ lsr
+ clc
+ adc ArchX,x
+ sta temp
+ txa
+ and #1
+ clc
+ adc #7
+ jmp Stamp
+Tilt
+ txa
+ and #2
+ beq Lean
+ jsr Reflect
+Lean
+ txa
+ and #1
+ clc
+ adc #9
+Stamp
+ sta style,x
+
+Vivid
+ lda live,x
+ beq Empty
+ lda entry
+ beq Fixed
+ sec
+ sbc Lag,x
+ bcc Fixed
+ cmp #20
+ bcs Empty
+ sta temp2
+ txa
+ and #1
+ bne FromRight
+ lda temp
+ sec
+ sbc temp2
+ bcs Arrive
+ lda #0
+ beq Arrive
+FromRight
+ lda temp
+ clc
+ adc temp2
+ cmp #97
+ bcc Arrive
+ lda #96
+Arrive
+ sta temp
+ jmp Fixed
+Empty
+ lda #0
+ sta style,x
+Fixed
+ lda temp
+ sta nx,x
+ lda #$ae
+ ldy wave
+ bne Hue
+ txa
+ and #1
+ beq Bright
+ lda #$54
+ bne Color
+Bright
+ lda #$2e
+ bne Color
+Hue
+ lda Palette,y
+ cpy #4
+ bne Color
+ ldy count
+ cpy #4
+ bcs Color
+ lda #$ce
+Color
+ cpx source
+ bne NotWarning
+ ldy attack
+ cpy #32
+ bcs NotWarning
+ lda #$4e
+NotWarning
+ sta ink,x
+ dex
+ bmi Positioned
+ jmp PrepRow
+Positioned
+ lda #0
+ sta $2b
+ ldx #0
+ lda dx
+ jsr Place
+ ldx #2
+ lda sx
+ jsr Place
+ ldx #3
+ lda rx
+ jsr Place
+ sta $02
+ sta $2a
+ lda #180
+ sec
+ sbc shot
+ sta bolt
+ lda #$f5
+ sta bolt+1
+ lda #64
+ sec
+ sbc ry
+ sta drop
+ lda #$f7
+ sta drop+1
+ lda #198
+ sec
+ sbc dy
+ sta alien
+ lda #$f7
+ sta alien+1
+ sta $2b
+ lda #$0e
+ sta $06
+ lda #$10
+ sta $04
+ sta $05
+ lda shot
+ bne HaveBeam
+ lda #$f4
+ sta bolt+1
+ lda #0
+ sta bolt
+HaveBeam
+ lda ry
+ bne HaveRain
+ lda #$f4
+ sta drop+1
+ lda #0
+ sta drop
+HaveRain
+ lda dy
+ bne HaveDrone
+ lda #$f4
+ sta alien+1
+ lda #0
+ sta alien
+HaveDrone
+ lda #0
+ sta $0a
+ jmp jump3
+Place
+ sta $02
+ sec
+PlaceLoop
+ sbc #15
+ bcs PlaceLoop
+ eor #7
+ asl
+ asl
+ asl
+ asl
+ sta $20,x
+ sta $10,x
+ rts
+Split
+ pha
+ and #15
+ tay
+ pla
+ lsr
+ lsr
+ lsr
+ lsr
+ tax
+ rts
+Reflect
+ lda #96
+ sec
+ sbc temp
+ sta temp
+ rts
+Palette
+ byte $2e,$ce,$2e,$ae,$1e
+Lag
+ byte 40,32,24,16,8,0
+DriftX
+ byte 10,55,32,68,4,43
+BossX
+ byte 29,53,19,59,30,44
+BossStyle
+ byte 11,12,12,12,12,13
+ArchX
+ byte 0,0,44,44,22,22
+Pair
+ byte 0,0,44,44,21,21
