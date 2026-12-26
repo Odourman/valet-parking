@@ -44,6 +44,10 @@ NewGame
  sta shield
  sta delay
  sta sound
+ sta points
+ sta lastup
+ sta follow
+ sta pattern
  lda #1
  sta state
  sta oldfire
@@ -86,6 +90,7 @@ Mortal
  sta dy
  sta ry
  sta shot
+ sta follow
  lda #104
  sta shield
  lda #116
@@ -112,11 +117,22 @@ Resolve
  sta dy
  lda #$25
  jsr Score
- jmp Chime
+ jmp DiveChime
 Node
  dex
  lda live,x
  beq Move
+ cmp #2
+ bne DestroyNode
+ dec live,x
+ lda #$05
+ jsr Score
+ lda #8
+ sta sound
+ lda #9
+ sta tone
+ jmp Move
+DestroyNode
  lda #0
  sta live,x
  cpx source
@@ -137,14 +153,21 @@ Award
  lda #0
  sta dy
  sta ry
+ sta follow
  sta pulse
- lda #52
+ lda #24
  sta rest
  lda #26
  sta sound
  lda #12
  sta tone
  jmp Done
+DiveChime
+ lda #16
+ sta sound
+ lda #7
+ sta tone
+ jmp Move
 Chime
  lda #10
  sta sound
@@ -184,7 +207,10 @@ Focus
  dec charge
  lda #45
  sta pulse
- bne Firing
+ lda #12
+ ldx #1
+ jsr ThreatSound
+ jmp Firing
 UpFree
  lda #0
  sta lastup
@@ -210,9 +236,9 @@ CanFire
  bne Fly
  lda ship
  clc
- adc #1
+ adc #6
  sta sx
- lda #15
+ lda #20
  sta shot
  lda #12
  sta delay
@@ -261,12 +287,30 @@ Lower
  beq NoRain
  dec ry
 NoRain
+ lda follow
+ beq NoFollow
+ dec follow
+ bne NoFollow
+ lda #50
+ sta ry
+ lda #9
+ ldx #2
+ jsr ThreatSound
+NoFollow
  lda dy
  beq Threat
  dec dy
+ lda wave
+ cmp #4
+ bne NormalDiveSpeed
+ lda count
+ cmp #4
+ bcc DiveTrack
+NormalDiveSpeed
  lda tick
  and #1
  bne Threat
+DiveTrack
  lda wave
  cmp #2
  bne Track
@@ -299,10 +343,75 @@ Pursue
  inc dx
 Threat
  dec attack
- bne Done
+ beq AttackNow
+ jmp Done
+AttackNow
+ lda dy
+ ora ry
+ ora follow
+ beq FreeThreat
+ lda #8
+ sta attack
+ jmp Done
+FreeThreat
  ldx source
  lda live,x
  beq Reload
+ ; Form a pattern of visible separate threats. At most one of each.
+ inc pattern
+ lda wave
+ cmp #4
+ beq BossPattern
+ cmp #2
+ beq PhantomPattern
+ cmp #1
+ beq DriftPattern
+ lda pattern
+ and #1
+ beq RainNow
+ bne DiveNow
+DriftPattern
+ lda pattern
+ and #3
+ beq DiveNow
+ bne RainNow
+PhantomPattern
+ lda pattern
+ and #3
+ beq RainNow
+ bne DiveNow
+BossPattern
+ lda count
+ cmp #4
+ bcs BossAlternate
+ lda #0
+ beq BothThreats
+BossAlternate
+ lda pattern
+ and #1
+ beq RainNow
+ bne DiveNow
+BothThreats
+ lda ship
+ clc
+ adc #6
+ sta rx
+ lda #16
+ sta follow
+ jmp DiveNow
+RainNow
+ lda ship
+ clc
+ adc #6
+ sta rx
+ lda #50
+ sta ry
+ lda #9
+ ldx #2
+ jsr ThreatSound
+ jmp Reload
+DiveNow
+ ldx source
  lda nx,x
  clc
  adc #24
@@ -313,12 +422,9 @@ Wide
  sta dx
  lda #49
  sta dy
- lda ship
- clc
- adc #1
- sta rx
- lda #50
- sta ry
+ lda #14
+ ldx #7
+ jsr ThreatSound
 Reload
  ldx wave
  lda Tempo,x
@@ -381,15 +487,22 @@ Setup
  sta clock
  sta dir
  sta source
+ sta follow
+ sta pattern
  lda #48
  sta phase
  lda #2
  sta charge
- lda #60
+ lda #48
  sta entry
  lda #6
  sta count
  lda #1
+ ldx wave
+ cpx #4
+ bne InitCores
+ lda #2
+InitCores
  ldx #5
 Fill
  sta live,x
@@ -397,18 +510,20 @@ Fill
  bpl Fill
  ldx wave
  lda Tempo,x
+ cpx #4
+ bne SetupAttack
+ lda #44
+SetupAttack
  sta attack
  lda #16
  sta sound
- lda #6
- cpx #4
- bne Cue
- lda #3
-Cue
+ lda WaveTone,x
  sta tone
  rts
+WaveTone
+ byte 6,7,9,12,3
 Tempo
- byte 149,131,117,107,96
+ byte 112,101,108,92,75
 Score
  sed
  clc
@@ -423,6 +538,13 @@ Score
  sta lo
 Exact
  cld
+ rts
+ThreatSound
+ ldy sound
+ bne SoundBusy
+ sta sound
+ stx tone
+SoundBusy
  rts
 Audio
  lda #0

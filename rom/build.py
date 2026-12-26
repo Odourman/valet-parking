@@ -23,8 +23,8 @@ for b in range(4):
     dig+=f' ldx digits+{p}\n ldy digits+{p+1}\n lda digit{j},x\n asl\n asl\n asl\n asl\n ora digit{j},y\n'
     if p:dig+=' tax\n lda Reverse,x\n'
     dig+=f' sta hud+{j+5*(p//2)}\n'
-   dig+=f' ldx wave\n inx\n lda digit{j},x\n asl\n asl\n asl\n asl\n ldy lives\n ora digit{j},y\n sta right+{j}\n ldx charge\n lda Cells,x\n sta right+{j+5}\n'
-   s+=data('Lives'+str(j),[[0,1,5,7][k] if j in (1,3) else [0,1,5,5][k] if j==2 else 0 for k in range(4)])
+   dig+=f' ldx wave\n inx\n lda digit{j},x\n asl\n asl\n asl\n asl\n ldy lives\n ora Lives{j},y\n sta right+{j}\n ldx charge\n lda Cells,x\n sta right+{j+5}\n'
+   s+=data('Lives'+str(j),[7 if j in (0,2,4) and k >= (3-j//2) else 0 for k in range(4)])
   s+=data('Cells',[0,4,20])+data('Reverse',[int(f'{i:08b}'[::-1],2) for i in range(256)])
   s=s.replace('@digits',dig)
   nums=['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717']
@@ -44,34 +44,77 @@ for b in range(4):
   s+=at(3,0x400)+data('Zero',[0]*256)+at(3,0x500)+data('Beam',[0]*180+[2]*7+[0]*180)
   s+=at(3,0x700)+data('Rain',[0]*64+[2]*6+[0]*64)+data('Drone',[0]*64+[129,195,102,60,126,60,24,24]+[0]*64)
   s+=at(3,0x900)
+  offset=0x900
   for j in range(16):
    vals=[]
-   for i in range(16):
+   for i in range(24):
     bits='0'*20;fg=bg=0;core=[60,126,219,255,90,36,66,129]
     if i in (1,2):
-     bits='10'*10 if i==1 else '1100'*5;bg=0;fg=10;core=[255]*8
+     bits='10'*10 if i==1 else '1100'*5;bg=0;fg=0x0c;core=[255]*8
     if 3<=i<=6:
-     bits=('1000'*7)[i-3:i+17];fg=0x94 if 2<j<13 else 0x98
-     if j in (2,13):bits='1'*20
+     bits=('1100'*7)[i-3:i+17];fg=0x92 if 2<j<13 else 0x96
+     if j in (1,14):bits='1'*20
      core=[24,60,126,219,219,126,60,24]
     if i in (7,8):
-     bits=('00001111000001111000' if j<4 else '00001100000000011000') if i==7 else ('00001111000001111000' if j>=12 else '00001100000000011000')
-     if (i==7 and j>10) or (i==8 and j<5):bits='0'*20
-     fg=0xb6;core=[231,195,153,60,60,153,195,231]
+     # Four inward-facing notched inducers, upper/lower bands form complementary corners.
+     # PF mirrors horizontally. Omitted quadrant points at a central phantom surface.
+     v=j if i==7 else 15-j
+     cells=['0']*20
+     # Four actual inducers, quarter of each disc missing toward the inferred face.
+     shape=[0,0,6,6,15,15,15,15,15,15,12,12,12,12,4,0][v]
+     for u in range(4):
+      if shape&(8>>u):cells[14+u]='1'
+     bits=''.join(cells);fg=0xb6;core=[231,195,153,60,60,153,195,231]
     if i in (9,10):
-     q=(i-9)+(j>=8);bits=('1100'*6)[q:q+20];bg=0;fg=0x38
-     if j in (7,8):bits='1'*20;fg=0x34
-    if i in (11,12,13):
-     d=abs(j-8);k=[j//3,5,5-j//3][i-11]
-     bits=('0'*(11-k)+'1'*(k+1)+'0'*(d//2)+'11').ljust(20,'0')[:20]
-     fg=0x64+(j//5)*2;core=[60,126,255,219,219,255,126,60]
+     # Cafe Wall: black/near-white 8-clock tiles; single intermediate grey mortar row;
+     # half-tile offset. Same colour scheme in all live bands, no phase inversion.
+     q=(i-9)+(j>=8);bits=('1100'*6)[q:q+20];bg=0;fg=0x0e
+     if j==7:bits='1'*20;fg=0x06
+    if i in (11,12,13,22,23):
+     # Implied giant face: separated inward corners, cheek/eye inducers,
+     # no continuous outline. The empty central area remains physically black.
+     cells=['0']*20
+     if i in (11,13):
+      v=j if i==11 else 15-j
+      if 1<=v<=14:
+       left=5+(14-v)//5
+       right=left+(5 if v<5 else 3 if v<10 else 1)
+       for u in range(left,right):cells[u]='1'
+      if v<3:
+       cells[14]='1';cells[15]='1'
+     elif i in (22,23):
+      v=j if i==22 else 15-j
+      if 2<=v<=13:
+       left=4+(10-v)//5
+       for u in range(left,left+2):cells[u]='1'
+       if 5<=v<=10:
+        for u in range(9,12):cells[u]='1'
+     elif i==12:
+      if 2<=j<=13:cells[4]='1';cells[5]='1'
+      if 6<=j<=9:cells[12]='1'
+     bits=''.join(cells);fg=0x66;core=[60,126,255,219,219,255,126,60]
     if i in (14,15):
-     edge=abs(j-8)//2
-     bits=('0000'+'1'*(3+edge)+'0'*5+'11').ljust(20,'0')[:20]
-     if i==15:bits=('00000000'+'1'*(9-edge)+'0'*8)[:20]
-     fg=0x44+(j//5)*2;core=[60,126,255,219,219,255,126,60]
+     # Fracture: residual fragments, red-orange, preserve exact core mask.
+     cells=['0']*20
+     left=5+(j//4 if i==14 else (15-j)//4)
+     for u in range(left,left+3):cells[u]='1'
+     if 5<=j<11:cells[13]='1'
+     bits=''.join(cells);fg=0x46;core=[60,126,255,219,219,255,126,60]
+    if 16<=i<=21:
+     # Ponzo corridor: paired perspective guides converge at the upper end.
+     # Logical targets have identical eight-clock widths and six-raster height.
+     y=(i-16)*20+j
+     u=16-y//9
+     bits=('0'*u+'1'+'0'*20)[:20]
+     fg=0x96
+     core=[0,255,255,255,255,255,255,0]
     vals.append(pf(bits)+[core[j-4] if i and 4<=j<12 else 0,bg,fg])
-   for k,v in enumerate(zip(*vals)):s+=data(f't{j}_{k}',v)
+   for k,v in enumerate(zip(*vals)):
+    if k not in (1,2,3,5):continue
+    if offset%256+len(v)>256:
+     offset=(offset+255)&~255
+     s+=at(3,offset)
+    s+=data(f't{j}_{k}',v);offset+=len(v)
  s+=f'Limit{b}\n'+end(b)
 Path('all.asm').write_text(s)
 subprocess.run(['dasm','all.asm','-f3','-ogame.bin','-lgame.lst','-sgame.sym'],check=True)

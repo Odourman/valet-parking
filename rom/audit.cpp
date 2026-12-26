@@ -32,13 +32,13 @@ int idx(int t,int i){ts+=2+((t&255)+i>=256);return rd(t+i);}
 bool bit(int p,int left,int pos){return pos>=left&&pos<left+8&&(p&(128>>(pos-left)));}
 void overlap(){
  if(r[1]&2)return;
- int p1=m[155]<6?m[160+m[155]]+27:m[136],p0=m[140]+3;
+ int scale=(r[5]&7)==5?2:1; int p1=m[155]<6?m[160+m[155]]+27:m[136]+(scale==2?1:0),p0=m[140]+3; auto P1=[&](int pos){return pos>=p1&&pos<p1+8*scale&&(r[28]&(128>>((pos-p1)/scale)));};
  for(int u=0;u<2;u++){
  int b=m[138]+2+u,e=m[142]+2+u;
- if(r[29]&2){if(bit(r[28],p1,b))cx[0]|=128;if(bit(r[27],p0,b))cx[0]|=64;}
- if((r[30]&2)&&bit(r[28],p1,e))cx[1]|=64;
+ if(r[29]&2){if(P1(b))cx[0]|=128;if(bit(r[27],p0,b))cx[0]|=64;}
+ if((r[30]&2)&&P1(e))cx[1]|=64;
  }
- for(int u=0;u<8;u++)if(bit(r[27],p0,p0+u)&&bit(r[28],p1,p0+u))cx[7]|=128;
+ for(int u=0;u<8;u++)if(bit(r[27],p0,p0+u)&&P1(p0+u))cx[7]|=128;
 }
 void wr(int q,int t){
  if(q==0x296){load=ts;deadline=ts+(t-1)*64+1;first=1;return;}
@@ -86,8 +86,8 @@ int main(int argc,char**argv){
  case 0xca:nz(--x);break;case 0xe8:nz(++x);break;case 0x88:nz(--y);break;case 0xc8:nz(++y);break;
  case 0xa9:a=nz(fetch());break;case 0xa2:x=nz(fetch());break;case 0xa0:y=nz(fetch());break;
  case 0xa5:ts++;a=nz(rd(fetch()));break;case 0xa6:ts++;x=nz(rd(fetch()));break;case 0xa4:ts++;y=nz(rd(fetch()));break;
- case 0xad:ts+=2;a=nz(rd(word()));break;case 0xb5:ts+=2;a=nz(rd(fetch()+x));break;
- case 0xbd:a=nz(idx(word(),x));break;case 0xb9:a=nz(idx(word(),y));break;
+ case 0xad:ts+=2;a=nz(rd(word()));break;case 0xb5:ts+=2;a=nz(rd(fetch()+x));break;case 0xb4:ts+=2;y=nz(rd((fetch()+x)&255));break;case 0xd6:q=(fetch()+x)&255;nz(--m[q]);ts+=4;break;
+ case 0xbd:a=nz(idx(word(),x));break;case 0xbe:x=nz(idx(word(),y));break;case 0xb9:a=nz(idx(word(),y));break;
  case 0xb1:q=fetch();ts++;a=nz(idx(m[q]+256*m[q+1],y));break;
  case 0x85:ts++;wr(fetch(),a);break;case 0x86:ts++;wr(fetch(),x);break;case 0x84:ts++;wr(fetch(),y);break;
  case 0x95:ts+=2;wr(fetch()+x,a);break;case 0x8d:ts+=2;wr(word(),a);break;
