@@ -137,7 +137,7 @@ ChromaLast
      # Alternating blue tile rows and a fully black eight-raster eye channel.
      # The same 4-cell periodic texture is repeated left-to-right, no mirror.
      bits=('1100'*7)[i-3:i+17]
-     fg=0x96 if j<4 else 0x00
+     fg=0x96 if 8<=j<12 else 0x00
      core=[24,60,126,219,219,126,60,24]
     if i in (7,8):
      v=j if i==7 else 15-j
@@ -192,13 +192,15 @@ ChromaLast
       fg=0x06
      bits=''.join(cells)
      core=[0,255,255,255,255,255,255,0] if i<19 else [0]*8
-    vals.append(pf(bits)+[core[j-4] if i and 4<=j<12 else 0,bg,fg])
+    vals.append(pf(bits)+[(core[j] if j<8 else 0) if 3<=i<=6 else (core[j-4] if i and 4<=j<12 else 0),bg,fg])
    table_rows.append(vals)
   for group,styles in [('Lo',range(16)),('Hi',range(16,24))]:
    for k,label in [(1,'PF1'),(2,'PF2'),(3,'Sprite'),(5,'Ink')]:
     vals=[table_rows[j][i][k] for i in styles for j in range(16)]
     blocks={
     'PF1':"""RedRowA
+ lda (bolt),y
+ sta temp2
  lda (alien),y
  sta $02
  sta $1b
@@ -206,32 +208,19 @@ ChromaLast
  sta $1e
  and quiet
  sta $08
- lda LoPF1,x
- sta $0e
- lda (bolt),y
+ lda #$46
+ sta $07
+ lda #0
+ sta $1c
+ lda temp2
  sta $1d
- lda LoPF2,x
- sta $0f
  dey
  inx
  txa
  and #15
- cmp #4
+ cmp #12
  bne RedRowA
- jmp RedExitA
-ScatterLast
- lda (alien),y
- sta $1b
- lda (bolt),y
- sta $1d
- dey
- lda (alien),y
- sta $02
- sta $1b
- lda (bolt),y
- sta $1d
- dey
- jmp RowsDone
+ jmp ScatterBlank
 """,
     'PF2':"""ScatterEye
  lda (alien),y
@@ -245,9 +234,9 @@ ScatterLast
  inx
  txa
  and #15
- cmp #12
+ cmp #8
  bne ScatterEye
- jmp ScatterBlank
+ jmp RedExitA
 ScatterPosition
  lda (bolt),y
  sta temp2
@@ -270,13 +259,7 @@ ScatterDelay
  sta $02
  jmp ScatterLast
 """,
-    'Ink':"""RedExitB
- lda (bolt),y
- sta $1d
- dey
- inx
- jmp ScatterEye
-ScatterBlank
+    'Ink':"""ScatterBlank
  lda (alien),y
  sta $02
  sta $1b
@@ -285,6 +268,7 @@ ScatterBlank
  lda #0
  sta $1c
  sta $08
+ sta $1e
  dey
  ldx band
  lda ScatterBase,x
@@ -292,6 +276,19 @@ ScatterBlank
  sbc phantomPtr
  sta phantomSecond
  jmp ScatterPosition
+ScatterLast
+ lda (alien),y
+ sta $1b
+ lda (bolt),y
+ sta $1d
+ dey
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda (bolt),y
+ sta $1d
+ dey
+ jmp RowsDone
 ScatterBase
  byte 98,62,106,38,82,54
 """
@@ -308,7 +305,7 @@ ScatterBase
 RedDispatch
  lda StyleOffset,x
  tax
- jmp RedRowA
+ jmp ScatterEye
 PrepPositionArt
  ldx #0
  ldy #180
@@ -333,17 +330,12 @@ WaitV
  bne WaitV
  jmp ReadyField
 RedExitA
- lda (alien),y
- sta $02
- sta $1b
- lda #0
- sta $1e
- sta $08
- lda #$ce
- sta $07
- lda LoSprite,x
- sta $1c
- jmp RedExitB
+ lda LoPF1,x
+ sta $0e
+ lda LoPF2,x
+ sta $0f
+ jmp RedRowA
+ ds 11,$ea
 """
  s+=f'Limit{b}\n'+end(b)
 Path('all.asm').write_text(s)

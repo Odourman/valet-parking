@@ -442,7 +442,7 @@ Reflect
  sta temp
  rts
 Palette
- byte $2e,$46,$2e,$2e,$1e
+ byte $2e,$ce,$2e,$2e,$1e
 Lag
  byte 30,24,18,12,6,0
 DriftX

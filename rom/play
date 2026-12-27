@@ -411,6 +411,12 @@ ShotNow
  adc #26
  sta rx
  lda EnemyY,x
+ ldy wave
+ cpy #1
+ bne EnemyOriginReady
+ clc
+ adc #4
+EnemyOriginReady
  sta ry
  lda #9
  ldx #2
