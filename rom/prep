@@ -88,7 +88,7 @@ EvenStep
  txa
  and #2
  beq Narrow
- lda #2
+ lda #1
  jmp Stamp
 Narrow
  lda #1
@@ -175,19 +175,38 @@ Arrive
 Empty
  lda wave
  cmp #3
- bne ClearStyle
- ; Maintain guide geometry when the core is absent. Black sprite is confined
- ; to the black middle of the corridor; explicit Resolve gate ignores its latch.
+ beq EmptyCafe
+ ; All five waves preserve their backdrop independently of the visible core.
+ ; Footsteps uses its formerly identical style 2, now zero sprite.
+ ; Duncker uses unchanged tile style and a black sprite in the black eye channel.
+ ; Phantom uses style 0: the dynamic contour comes from its own pointer.
+ ; Hering uses unchanged band style and parks the black sprite in a proven black gap.
+ cmp #4
+ beq EmptyHering
+ cmp #2
+ beq EmptyPhantom
+ cmp #1
+ beq EmptyPaint
+ lda #2
+ bne EmptyStyle
+EmptyCafe
  jmp OpticalEmpty
- ds 2,$ea
-ClearStyle
+EmptyPhantom
  lda #0
- ldy wave
- cpy #1
- bne NotDunckerEmpty
- lda #10
-NotDunckerEmpty
+EmptyStyle
  sta style,x
+EmptyPaint
+ lda temp
+ sta nx,x
+ lda #0
+ sta ink,x
+ jmp PrepNext
+EmptyHering
+ lda #5
+ sta nx,x
+ lda #0
+ sta ink,x
+ jmp PrepNext
 Fixed
  lda temp
  sta nx,x

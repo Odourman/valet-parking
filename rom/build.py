@@ -132,7 +132,7 @@ ChromaLast
    for i in range(24):
     bits='0'*20;fg=bg=0;core=[60,126,219,255,90,36,66,129]
     if i in (1,2):
-     bits='10'*10;bg=0;fg=0x0c;core=[255]*8
+     bits='10'*10;bg=0;fg=0x0c;core=[255]*8 if i==1 else [0]*8
     if 3<=i<=6:
      # Alternating blue tile rows and a fully black eight-raster eye channel.
      # The same 4-cell periodic texture is repeated left-to-right, no mirror.
