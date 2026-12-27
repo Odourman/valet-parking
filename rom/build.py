@@ -148,36 +148,48 @@ ChromaLast
      bits=''.join(cells);fg=0xc8;core=[231,195,153,60,60,153,195,231]
     if i in (9,10):
      bits='0'*20;fg=0;core=[231,195,153,60,60,153,195,231]
-    if i in (11,12,13,22,23):
-     # Implied giant face: separated inward corners, cheek/eye inducers,
-     # no continuous outline. The empty central area remains physically black.
+    if i in (11,22,12,14,23,13,15):
+     # Six physical scanline segments; shape comes from user reference hering-red.
+     import math
+     band=[11,22,12,14,23,13].index(i) if i!=15 else 2
+     yy=band*20+j
      cells=['0']*20
-     if i in (11,13):
-      v=j if i==11 else 15-j
-      if 1<=v<=14:
-       left=5+(14-v)//5
-       right=left+(5 if v<5 else 3 if v<10 else 1)
-       for u in range(left,right):cells[u]='1'
-      if v<3:
-       cells[14]='1';cells[15]='1'
-     elif i in (22,23):
-      v=j if i==22 else 15-j
-      if 2<=v<=13:
-       left=4+(10-v)//5
-       for u in range(left,left+2):cells[u]='1'
-       if 5<=v<=10:
-        for u in range(9,12):cells[u]='1'
-     elif i==12:
-      if 2<=j<=13:cells[4]='1';cells[5]='1'
-      if 6<=j<=9:cells[12]='1'
-     bits=''.join(cells);fg=0x66;core=[60,126,255,219,219,255,126,60]
-    if i in (14,15):
-     # Fracture: residual fragments, red-orange, preserve exact core mask.
-     cells=['0']*20
-     left=5+(j//4 if i==14 else (15-j)//4)
-     for u in range(left,left+3):cells[u]='1'
-     if 5<=j<11:cells[13]='1'
-     bits=''.join(cells);fg=0x46;core=[60,126,255,219,219,255,126,60]
+     fg=0x0c
+     for u in range(4,20):
+      xx=4*u+2
+      dx=80-xx
+      dy=(yy-57.5)*.5
+      mode='hering-red'
+      slopes=[-2.2,-1.05,-.55,-.27,-.11,0,.11,.27,.55,1.05,2.2]
+      # Conservative cell rasterization: a ray crossing the PF cell produces one 4CC pixel.
+      ray=any(abs(dy-m*dx)<=abs(m)*1.1+.25 for m in slopes) or (u==19 and abs(dy)>4)
+      if mode=='hering-red':
+       # Classical Hering rotated 90 degrees: two physical red straight
+       # horizontal bars are rendered solid, instead of raster-striped vertical bars.
+       # Top/bottom positioning gaps never intersect the bars.
+       bar=yy in (33,34,81,82)
+       slopes=[-2.7,-1.15,-.48,0,.48,1.15,2.7]
+       ray=any(abs(dy-m*dx)<=abs(m)*1.1+.23 for m in slopes) and (dx>=6 or abs(dy)<2)
+       cells[u]=str(int(bar or ray))
+       fg=0x46 if bar else 0x0a
+      elif mode=='orbison-box':
+       box=False
+       for cx in (42,80):
+        for cy in (18,58,98):
+         xdist=abs(xx-cx);ydist=abs(yy-cy)
+         box|=(xdist<=10 and 14<=ydist<=16) or (6<=xdist<=10 and ydist<=16)
+       cells[u]=str(int(box if j&1 else ray));fg=0x46 if j&1 else 0x0c
+      elif mode=='folded-stripes':
+       phase=int(math.floor((yy+.62*(xx-16))/24))&1
+       cells[u]=str((u&1)^phase)
+      elif mode=='xor-contours':
+       rect=int(min((xx-16)/4,(80-xx+64)/4,yy/8,(115-yy)/8))&1
+       disk=((xx-39)**2+((yy-23)*.5)**2<18**2) or ((xx-80)**2+((yy-68)*.5)**2<23**2) or ((xx-28)**2+((yy-104)*.5)**2<12**2)
+       triangle=(80<yy<115 and 19<xx<19+(yy-80)*.8)
+       cells[u]=str(rect^int(disk or triangle))
+      elif mode=='neutral':
+       cells[u]=str(int(u in (9,13,16) and j&1));fg=0x46 if j&1 else 0
+     bits=''.join(cells);core=[60,126,255,219,219,255,126,60]
     if 16<=i<=21:
      k=(i-16)%3
      cells=['0']*20
