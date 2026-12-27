@@ -242,6 +242,20 @@ ShotX
  lda rx
 PositionP0
  jsr PlaceEnemyShot
+ lda wave
+ cmp #1
+ bne RedPosDone
+ ; Phase quantized in exactly the same way as the moving PF tiles.
+ lda phase
+ lsr
+ lsr
+ and #$fc
+ eor #$ff
+ clc
+ adc #135 ; initial placement target 129 - eye displacement, calibrate actual M1
+ ldx #3
+ jsr Place
+RedPosDone
  ldx #2
  lda sx
  jsr Place
@@ -263,11 +277,23 @@ PositionP0
  sta $0b
  sta $0c
  sta renderReflect
+ sta spriteTemp
  sta $2b
+ ldx wave
+ cpx #1
+ bne RedMotionReady
+ lda #$40
+ sta $23
+RedMotionReady
  lda #$0e
  sta $06
  lda #$10
  sta $04
+ ldx wave
+ cpx #1
+ bne RedSizeDone
+ lda #$30
+RedSizeDone
  sta $05
  lda shot
  bne HaveBeam

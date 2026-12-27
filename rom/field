@@ -103,6 +103,10 @@ Position
  tax
  lda PF0Style,x
  sta $0d
+ and #$a0
+ beq NormalRows
+ jmp RedDispatch
+NormalRows
 @rows
 @line
  lda #0
@@ -112,7 +116,7 @@ Position
  sta $08
  bit temp ; 3 cycles, leave constant backdrop through adjacent bands
  sta $1c
- sta $2b
+ sta $21
  bit $00
  bpl Miss
  lda band
@@ -120,6 +124,15 @@ Position
  adc #1
  sta hit
 Miss
+ bit $07
+ bvc RedMiss
+ lda #8
+ sta hit
+RedMiss
+ bit $01
+ bpl NoRedThreat
+ inc driftLo
+NoRedThreat
 @line
  inc band
  lda band

@@ -40,15 +40,17 @@ for b in range(4):
   rows=""" lda StyleOffset,x
  cpx #16
  tax
- bcs HiRow
+ bcs HiFirst
+ jmp LoFirst
 """
   for group in ('Lo','Hi'):
    rows+=f"""{group}Row
+ lda {group}Sprite,x
+ sta spriteTemp
+{group}First
  lda {group}Ink,x
  and quiet
  sta temp2
- lda {group}Sprite,x
- sta spriteTemp
  lda (alien),y
  sta $02
  sta $1b
@@ -194,13 +196,59 @@ ChromaLast
    table_rows.append(vals)
   for group,styles in [('Lo',range(16)),('Hi',range(16,24))]:
    for k,label in [(1,'PF1'),(2,'PF2'),(3,'Sprite'),(5,'Ink')]:
-    s+=data(group+label,[table_rows[j][i][k] for i in styles for j in range(16)])
+    vals=[table_rows[j][i][k] for i in styles for j in range(16)]
+    blocks={
+    'PF1':"""RedRowA
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda #$96
+ and quiet
+ sta $08
+ lda LoPF1,x
+ sta $0e
+ lda LoPF2,x
+ sta $0f
+ lda (bolt),y
+ sta $1d
+ jmp RedRowB
+""",
+    'PF2':"""RedRowB
+ lda #$46
+ sta $07
+ lda #2
+ sta $1e
+ dey
+ inx
+ txa
+ and #15
+ cmp #4
+ bne RedContinue
+ jmp RedExitA
+RedContinue
+ jmp RedRowA
+""",
+    'Ink':"""RedExitB
+ lda (bolt),y
+ sta $1d
+ dey
+ inx
+ jmp LoRow
+"""
+    }
+    if group=='Lo' and label in blocks:
+     s+=data(group+label,vals[:144])+blocks[label]+f' ds {group}{label}+176-*,0\n'+data('Tail'+group+label,vals[176:])
+    else:s+=data(group+label,vals)
  if b==3:
   s+=data('PF0Style',[0,0x50,0x50,0x30,0x90,0xc0,0x60]+[0]*17)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[(i&15)*16 for i in range(24)])
  if b==3:
   s+=at(3,0xf40)+data("PulseFrame0",[0, 0, 0, 8, 28, 28, 28, 28, 28, 28, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 28, 28, 28, 28, 28, 28, 8, 0, 0, 0])
  if b==3:
   s+="""
+RedDispatch
+ lda StyleOffset,x
+ tax
+ jmp RedRowA
 PrepPositionArt
  ldx #0
  ldy #180
@@ -224,6 +272,18 @@ WaitV
  lda $284
  bne WaitV
  jmp ReadyField
+RedExitA
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda #0
+ sta $1e
+ sta $08
+ lda #$ce
+ sta $07
+ lda LoSprite,x
+ sta $1c
+ jmp RedExitB
 """
  s+=f'Limit{b}\n'+end(b)
 Path('all.asm').write_text(s)
