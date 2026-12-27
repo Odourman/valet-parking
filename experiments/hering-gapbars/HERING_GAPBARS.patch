@@ -1,0 +1,47 @@
+From 379dc20b259b06b8d6ac83226ce8fea83c125124 Mon Sep 17 00:00:00 2001
+From: Dot <dot@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 17:33:42 +0100
+Subject: [PATCH] Cover Hering raster band seams with inset red bars
+
+---
+ build.py | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/build.py b/build.py
+index c0f09ff..9558274 100644
+--- a/build.py
++++ b/build.py
+@@ -166,6 +166,10 @@ ChromaLast
+   s+=at(3,0x400)+data('Zero',[0]*224)+data('FineMotion',[((i^7)&15)*16 for i in range(0xf1,0x100)])+data('Gap',[0,0])+data('FineMotionFast',[((i^7)&15)*16 for i in range(0xf1,0x100)])+at(3,0x500)+data('Beam',[0]*180+[0x3e]*7+[0]*180)
+   s+="PulseFrame3 = $f680\n"
+   s+=at(3,0x670)+'ScatterEye\n lda (alien),y\n sta $02\n sta $1b\n lda LoSprite,x\n sta $1c\n lda (bolt),y\n sta $1d\n dey\n inx\n txa\n and #15\n cmp #8\n bne ScatterEye\n jmp RedExitA\n'
++  # Hering-only seam coverage: keep complete red PF through the four
++  # positioning rows. Ordinary Hering gaps need only clear PF1/PF2:
++  # PF0 is always zero, and COLUPF is immaterial with no PF bits set.
++  s+=at(3,0x68b)+'HeringGap\n lda (alien),y\n sta $02\n sta $1b\n lda (bolt),y\n sta $1d\n dey\n lda #0\n bit temp2\n bvs HeringHold\n sta $0e\n sta $0f\nHeringHold\n jmp GapContinue\n'
+   # Packed fine/coarse: HMOVE preloaded on preceding blank raster.
+   # Native calibration: RESP in HBLANK anchors x2; visible reset anchors 15*n-16.
+   packed=[]
+@@ -225,8 +229,8 @@ ChromaLast
+       if mode=='hering-red':
+        # Classical Hering rotated 90 degrees: two physical red straight
+        # horizontal bars are rendered solid, instead of raster-striped vertical bars.
+-       # Top/bottom positioning gaps never intersect the bars.
+-       bar=yy in (33,34,81,82)
++       # Bars latch on the preceding scanline and fill their four positioning rows.
++       bar=yy in (35,75)
+        slopes=[-1.5,-.6,-.343,-.24,.24,.343,.6,1.5]
+        ray=any(abs(dy-m*dx)<=abs(m)*1.95+.13 for m in slopes) and (dx>=6 or abs(dy)<3)
+        cells[u]=str(int(bar or ray))
+@@ -277,7 +281,7 @@ ChromaLast
+  if b==3:
+   s+=data('PF0Style',[0, 80, 80, 48, 144, 192, 96, 80, 80, 80, 80, 0, 0, 0, 0, 80, 0, 0, 80, 0, 0, 80, 0, 0])+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[(i&15)*16 for i in range(24)])
+  if b==3:
+-  s+=at(3,0xf40)+'PulseFrame0\n'+'RowsDispatch\n lda wave\n beq FootGap\n cmp #2\n bne NormalGap\n jmp MonoGap\nNormalGap\n jmp RowsDone\n'+'MonoGapTail\n inc band\n lda band\n cmp #6\n beq MonoEnd\n jmp MonoNextBand\nMonoEnd\n jmp EndBands\nFootGap\n lda band\n cmp #5\n beq NormalGap\n lda (alien),y\n sta $02\n sta $1b\n lda (bolt),y\n sta $1d\n dey\n lda #0\n jmp GapContinue\n ds $ff7c-*,0\n'
++  s+=at(3,0xf40)+'PulseFrame0\n'+'RowsDispatch\n lda wave\n beq FootGap\n cmp #4\n bne NormalGap\n jmp HeringGap\nNormalGap\n jmp RowsDone\n'+'MonoGapTail\n inc band\n lda band\n cmp #6\n beq MonoEnd\n jmp MonoNextBand\nMonoEnd\n jmp EndBands\nFootGap\n lda band\n cmp #5\n beq NormalGap\n lda (alien),y\n sta $02\n sta $1b\n lda (bolt),y\n sta $1d\n dey\n lda #0\n jmp GapContinue\n ds $ff7c-*,0\n'
+  if b==3:
+   s+="""
+ RedDispatch
+-- 
+2.56.1
+
