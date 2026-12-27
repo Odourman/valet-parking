@@ -175,13 +175,19 @@ ChromaLast
      if 5<=j<11:cells[13]='1'
      bits=''.join(cells);fg=0x46;core=[60,126,255,219,219,255,126,60]
     if 16<=i<=21:
-     # Ponzo corridor: paired perspective guides converge at the upper end.
-     # Logical targets have identical eight-clock widths and six-raster height.
-     y=(i-16)*20+j
-     u=14-y//11
-     bits=('0'*u+'11'+'0'*20)[:20]
-     fg=0x96
-     core=[0,255,255,255,255,255,255,0]
+     k=(i-16)%3
+     cells=['0']*20
+     fg=0x0a
+     # Research III: physical straight 1-raster, intermediate-luminance mortar.
+     # Actual 8CC tiles, lower row phase 1 PF-cell relative to upper.
+     if j<=6 or 8<=j<=14:
+      p=0 if j<=6 else 1
+      for u in range(4,20):cells[u]=str(((u+p)//2)&1)
+     elif j==7:
+      for u in range(4,20):cells[u]='1'
+      fg=0x06
+     bits=''.join(cells)
+     core=[0,255,255,255,255,255,255,0] if i<19 else [0]*8
     vals.append(pf(bits)+[core[j-4] if i and 4<=j<12 else 0,bg,fg])
    table_rows.append(vals)
   for group,styles in [('Lo',range(16)),('Hi',range(16,24))]:
