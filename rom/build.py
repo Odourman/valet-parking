@@ -134,7 +134,7 @@ ChromaLast
     if 3<=i<=6:
      # Alternating blue tile rows and a fully black eight-raster eye channel.
      # The same 4-cell periodic texture is repeated left-to-right, no mirror.
-     bits=('1000'*7)[i-3:i+17]
+     bits=('1100'*7)[i-3:i+17]
      fg=0x96 if j<4 else 0x00
      core=[24,60,126,219,219,126,60,24]
     if i in (7,8):
@@ -196,7 +196,7 @@ ChromaLast
    for k,label in [(1,'PF1'),(2,'PF2'),(3,'Sprite'),(5,'Ink')]:
     s+=data(group+label,[table_rows[j][i][k] for i in styles for j in range(16)])
  if b==3:
-  s+=data('PF0Style',[0,0x50,0x50,0x10,0x80,0x40,0x20]+[0]*17)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[(i&15)*16 for i in range(24)])
+  s+=data('PF0Style',[0,0x50,0x50,0x30,0x90,0xc0,0x60]+[0]*17)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[(i&15)*16 for i in range(24)])
  if b==3:
   s+=at(3,0xf40)+data("PulseFrame0",[0, 0, 0, 8, 28, 28, 28, 28, 28, 28, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 28, 28, 28, 28, 28, 28, 8, 0, 0, 0])
  if b==3:
