@@ -227,6 +227,14 @@ ChromaEnd
       fg=0x06
      bits=''.join(cells)
      core=[0,255,255,255,255,255,255,0] if i<19 else [0]*8
+    if i in (0,18,21):
+     # Munker-White / Venetian Blinds: same red 8x8 bounding box,
+     # four visible rows per target, two complementary spatial phases.
+     band_width=1
+     stripe=(j//band_width)&1
+     bits='0000'+'1'*16
+     fg=0x96 if False or not stripe else 0x2e
+     core=[255 if ((k//band_width)&1)==(0 if i==18 else 1) and i else 0 for k in range(8)]
     vals.append(pf(bits)+[(core[j] if j<8 else 0) if 3<=i<=6 else (core[j-4] if i and 4<=j<12 else 0),bg,fg])
    table_rows.append(vals)
   for group,styles in [('Lo',range(16)),('Hi',range(16,24))]:

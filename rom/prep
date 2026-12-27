@@ -27,7 +27,7 @@ CaptureShotHue
  sta side
 CurrentShotHue
  lda wave
- cmp #2
+ cmp #$ff
  bne PulsePointersReady
  lda tick
  lsr
@@ -409,13 +409,11 @@ HaveBayArt
  lda wave
  cmp #2
  bne StaticInk
- lda tick
- and #1
- tax
- lda PhantomBackground,x
+ lda #$00
  sta phantomBG
- lda PhantomContour,x
+ lda #$2e
  bne SaveContour
+ ds 6,$ea
 StaticInk
  lda #$c8
 SaveContour
@@ -468,7 +466,7 @@ Reflect
  sta temp
  rts
 Palette
- byte $2e,$ce,$2e,$2e,$1e
+ byte $2e,$ce,$48,$2e,$1e
 Lag
  byte 30,24,18,12,6,0
 DriftX
@@ -485,7 +483,7 @@ Pair
  byte 0,0,44,44,21,21
 
 PhantomStyles
- byte 7,9,8,7,9,8
+ byte 18,21,18,21,18,21
 
 PulseFirstLo
  byte <(PulseFrame0-121),<(PulseFrame1-121),<(PulseFrame2-121),<(PulseFrame3-121),<(PulseFrame4-121),<(PulseFrame5-121),<(PulseFrame6-121),<(PulseFrame7-121),<(PulseFrame7-121),<(PulseFrame6-121),<(PulseFrame5-121),<(PulseFrame4-121),<(PulseFrame3-121),<(PulseFrame2-121),<(PulseFrame1-121),<(PulseFrame0-121)
