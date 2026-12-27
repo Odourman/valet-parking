@@ -30,27 +30,20 @@ Running
  lda PulseSecondHi,x
  sta phantomSecond+1
 PulsePointersReady
- ; Independent optical cadence: exactly 480 rendered gameplay frames.
+ ; Optical frame is linked to the true eye movement phase.
  lda wave
  cmp #1
  bne DriftReset
- inc driftLo
- bne DriftNoCarry
- inc driftPhaseHi
-DriftNoCarry
- lda driftPhaseHi
- and #1
- beq DriftReady
- lda driftLo
- cmp #224
- bcc DriftReady
- lda #0
- sta driftLo
- inc driftPhaseHi
- lda driftPhaseHi
+ lda phase
+ lsr
+ lsr
+ lsr
  and #6
  sta driftPhaseHi
+ lda #0
+ sta driftLo
  jmp DriftReady
+ ds 17,$ea
 DriftReset
  lda #0
  sta driftLo
@@ -347,7 +340,7 @@ HaveBayArt
  sta hit
  sta danger
  lda wave
- cmp #1
+ cmp #2
  lda #0
  adc #0
  sta temp
