@@ -1,0 +1,357 @@
+ jmp PrepPositionArt
+ ds 2,$ea
+ReadyField
+ sta $02
+ sta $01
+ lda #$ae
+ sta $08
+ ldx #0
+HudLoop
+ sta $02
+ lda hud,x
+ sta $0e
+ lda hud+5,x
+ sta $0f
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda right,x
+ sta $0e
+ lda right+5,x
+ sta $0f
+ sta $02
+ lda hud,x
+ sta $0e
+ lda hud+5,x
+ sta $0f
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda right,x
+ sta $0e
+ lda right+5,x
+ sta $0f
+ inx
+ cpx #5
+ bne HudLoop
+ sta $02
+ sta $2a ; consistent left margin on the first colored line; HMPs cleared in Prep
+ lda #0
+ sta $0e
+ sta $0f
+ lda temp2
+ sta $08 ; mono ink, otherwise zero
+ ldx wave
+ lda band ; prepared band is always zero at field start
+ sta $09
+ lda #0
+ sta $0d
+ lda temp
+ sta $0a
+ ldy #180
+ cpx #2 ; X still contains wave after background lookup
+ bne FirstBand
+ jmp MonoFirstBand
+NextBand
+ lda #$0e
+ lsr threatMask
+ bcc NormalTint
+ lda side
+NormalTint
+ sta $06
+FirstBand
+ ldx band
+ lda ink,x
+ sta $07
+ sta $2c
+ lda (bolt),y
+ sec
+ sta $02
+ sta $1d
+ lda posArt,x
+ sta $1b
+ lda posNX,x
+Position
+ sbc #15
+ bcs Position
+ tax
+ lda FineMotionFast-$f1,x
+ sta $11
+ sta $21
+ ldx band
+ sta $02
+ sta $2a
+ dey
+ lda (bolt),y
+ sta $1d
+ lda (alien),y
+ sta $1b
+ dey
+ lda style,x
+ tax
+ lda PF0Style,x
+ sta $0d
+ and #$a0
+ beq NormalRows
+ jmp RedDispatch
+NormalRows
+@rows
+@line
+ lda #0
+ sta $0d
+ sta $0e
+ sta $0f
+ sta $08
+ bit temp ; 3 cycles, leave constant backdrop through adjacent bands
+ sta $1c
+ sta $21
+ bit $00
+ bpl Miss
+ lda band
+ clc
+ adc #1
+ sta hit
+Miss
+ bit $07
+ bvc RedMiss
+ lda #8
+ sta hit
+RedMiss
+ bit $01
+ bpl NoRedThreat
+ inc driftLo
+NoRedThreat
+@line
+ inc band
+ lda band
+ cmp #6
+ beq EndBands
+ jmp NextBand
+ ds 4,$ea ; keep ShipPos loop on one page, skipped by both control paths
+EndBands
+ lda fishFacing
+ sta $0c
+ lda shipcolor
+ sta $07
+ lda shipRenderPos
+ sec
+ sbc #0 ; keeps original positioning-cycle epoch
+ sta temp
+ sta $2c
+ lda (bolt),y
+ sec
+ sta $02
+ sta $1d
+ lda #0
+ sta $09
+ lda endArt
+ nop
+ sta $1b
+ lda temp
+ShipPos
+ sbc #15
+ bcs ShipPos
+ tax
+ lda FineMotionFast-$f1,x
+ sta $11
+ sta $21
+ sta $02
+ sta $2a
+ lda #0
+ sta $0d
+ dey
+ lda (bolt),y
+ sta $1d
+ lda (alien),y
+ sta $1b
+ dey
+ lda shipWidth
+ and #5
+ beq Bay
+ lda shipWidth
+ sta $05
+Bay
+ ; Both player and enemy-shot graphics are preloaded before WSYNC.
+ ; Preload next scanline art before WSYNC. Keep Y indexing and collision epoch unchanged.
+ ldx Ground-1,y
+ lda (drop),y
+ sta spriteTemp
+ dey
+ lda (phantomPtr),y
+ sta temp2
+ iny
+ lda spriteTemp
+ sta $02
+ sta $1b
+ stx $09
+ beq BayWhite ; flags from lda spriteTemp before WSYNC preserved by stores
+ lda side
+ bne BayTint
+BayWhite
+ lda #$0e
+BayTint
+ sta $06
+ lda temp2
+ sta $1c
+ lda (bolt),y
+ sta $1d
+ dey
+ lda #0
+ sta $1e
+ cpy #0
+ bne Bay
+ sta $02
+ lda #2
+ sta $01
+ lda #35
+ sta $296
+ lda #0
+ sta $1b
+ sta $1c
+ sta $1d
+ sta $1e
+ sta $2b
+ lda dy
+ beq NoDive
+ bit $00
+ bvc NoDive
+ lda #7
+ sta hit
+NoDive
+ lda $07
+ and #$80
+ sta danger
+ lda $01
+ and #$40
+ ora danger
+ sta danger
+ jmp jump0
+MonoNextBand
+ lda #$0e
+ lsr threatMask
+ bcc MonoTint
+ lda side
+MonoTint
+ sta $06
+MonoFirstBand
+ ldx band
+ lda ink,x
+ sta $07
+ sta $2c
+ lda (bolt),y
+ sec
+ sta $02
+ sta $1d
+ lda posArt,x
+ sta $1b
+ lda posNX,x
+MonoPosition
+ sbc #15
+ bcs MonoPosition
+ tax
+ lda FineMotionFast-$f1,x
+ sta $11
+ sta $21
+ ldx band
+ sta $02
+ sta $2a
+ dey
+ lda (bolt),y
+ sta $1d
+ lda (alien),y
+ sta $1b
+ dey
+ lda ink,x
+ beq MonoMaskSet
+ lda #$ff
+MonoMaskSet
+ sta temp
+ lda style,x
+ tax
+ lda StyleOffset,x
+ cpx #16
+ tax
+ bcs MonoHiFirst
+ jmp MonoLoFirst
+MonoLoRow
+ lda LoSprite,x
+ and temp
+ sta spriteTemp
+MonoLoFirst
+ lda LoInk,x
+ sta temp2
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda spriteTemp
+ sta $1c
+ lda temp2
+ sta $0d
+ lda LoPF1,x
+ sta $0e
+ lda (bolt),y
+ sta $1d
+ lda LoPF2,x
+ sta $0f
+ dey
+ inx
+ txa
+ and #15
+ bne MonoLoRow
+ jmp MonoGap
+MonoHiRow
+ lda HiSprite,x
+ and temp
+ sta spriteTemp
+MonoHiFirst
+ lda HiInk,x
+ sta temp2
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda spriteTemp
+ sta $1c
+ lda temp2
+ sta $0d
+ lda HiPF1,x
+ sta $0e
+ lda (bolt),y
+ sta $1d
+ lda HiPF2,x
+ sta $0f
+ dey
+ inx
+ txa
+ and #15
+ bne MonoHiRow
+ jmp MonoGap
+ ds $f2e2-*,0
+Ground
+ byte 0,0,0,0,0,$86
+ ds 52,0
+Craft
+ ; original fish, 58 page-safe indexed bytes.
+ byte $00,$00,$00,$00,$00,$00,$22,$22,$22,$36,$36,$36,$1c,$1c,$1c,$3e,$3e,$3e,$bf,$bf,$bf,$ef,$ef,$ef,$6f,$6f,$6f,$3a,$3a,$3a
+ ds 28,0
+Burst
+ ; symmetric starburst, six sparks around central cross; same 8x8 field.
+ byte $00,$00,$00,$00,$00,$00,$81,$81,$81,$24,$24,$24,$18,$18,$18,$7e,$7e,$7e,$7e,$7e,$7e,$18,$18,$18,$24,$24,$24,$81,$81,$81
+ ds 28,0
