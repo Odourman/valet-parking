@@ -300,6 +300,11 @@ Step
  lda dir
  bne Back
  inc phase
+ ldx wave
+ cpx #1
+ bne PhaseForward
+ inc phase
+PhaseForward
  lda phase
  cmp #96
  bcc Lower
@@ -307,6 +312,12 @@ Step
  bne Lower
 Back
  dec phase
+ ldx wave
+ cpx #1
+ bne PhaseBackward
+ dec phase
+PhaseBackward
+ lda phase
  bne Lower
  dec dir
 Lower

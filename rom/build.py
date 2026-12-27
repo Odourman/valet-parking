@@ -202,45 +202,105 @@ ChromaLast
  lda (alien),y
  sta $02
  sta $1b
- lda #$96
+ lda LoInk,x
+ sta $1e
  and quiet
  sta $08
  lda LoPF1,x
  sta $0e
- lda LoPF2,x
- sta $0f
  lda (bolt),y
  sta $1d
- jmp RedRowB
-""",
-    'PF2':"""RedRowB
- lda #$46
- sta $07
- lda #2
- sta $1e
+ lda LoPF2,x
+ sta $0f
  dey
  inx
  txa
  and #15
  cmp #4
- bne RedContinue
+ bne RedRowA
  jmp RedExitA
-RedContinue
- jmp RedRowA
+ScatterLast
+ lda (alien),y
+ sta $1b
+ lda (bolt),y
+ sta $1d
+ dey
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda (bolt),y
+ sta $1d
+ dey
+ jmp RowsDone
+""",
+    'PF2':"""ScatterEye
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda LoSprite,x
+ sta $1c
+ lda (bolt),y
+ sta $1d
+ dey
+ inx
+ txa
+ and #15
+ cmp #12
+ bne ScatterEye
+ jmp ScatterBlank
+ScatterPosition
+ lda (bolt),y
+ sta temp2
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda temp2
+ sta $1d
+ nop
+ lda phantomSecond
+ sec
+ScatterDelay
+ sbc #15
+ bcs ScatterDelay
+ tax
+ lda FineMotionFast-$f1,x
+ sta $23
+ sta $13
+ dey
+ sta $02
+ jmp ScatterLast
 """,
     'Ink':"""RedExitB
  lda (bolt),y
  sta $1d
  dey
  inx
- jmp LoRow
+ jmp ScatterEye
+ScatterBlank
+ lda (alien),y
+ sta $02
+ sta $1b
+ lda (bolt),y
+ sta $1d
+ lda #0
+ sta $1c
+ sta $08
+ dey
+ ldx band
+ lda ScatterBase,x
+ sec
+ sbc phantomPtr
+ sta phantomSecond
+ jmp ScatterPosition
+ScatterBase
+ byte 98,62,106,38,82,54
 """
     }
     if group=='Lo' and label in blocks:
-     s+=data(group+label,vals[:144])+blocks[label]+f' ds {group}{label}+176-*,0\n'+data('Tail'+group+label,vals[176:])
+     s+=data(group+label,vals[:112])+blocks[label]+f' ds {group}{label}+176-*,0\n'+data('Tail'+group+label,vals[176:])
     else:s+=data(group+label,vals)
  if b==3:
-  s+=data('PF0Style',[0,0x50,0x50,0x30,0x90,0xc0,0x60]+[0]*17)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[(i&15)*16 for i in range(24)])
+  s+=data('PF0Style',[0,0x50,0x50,0x30,0x90,0xc0,0x60,0,0,0,0xa0]+[0]*13)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[0 if i==10 else (i&15)*16 for i in range(24)])
  if b==3:
   s+=at(3,0xf40)+data("PulseFrame0",[0, 0, 0, 8, 28, 28, 28, 28, 28, 28, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 28, 28, 28, 28, 28, 28, 8, 0, 0, 0])
  if b==3:

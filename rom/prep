@@ -192,9 +192,14 @@ Empty
  ; Maintain guide geometry when the core is absent. Black sprite is confined
  ; to the black middle of the corridor; explicit Resolve gate ignores its latch.
  jmp OpticalEmpty
- ds 8,$ea
+ ds 2,$ea
 ClearStyle
  lda #0
+ ldy wave
+ cpy #1
+ bne NotDunckerEmpty
+ lda #10
+NotDunckerEmpty
  sta style,x
 Fixed
  lda temp
@@ -250,9 +255,10 @@ PositionP0
  lsr
  lsr
  and #$fc
+ sta phantomPtr
  eor #$ff
  clc
- adc #135 ; initial placement target 129 - eye displacement, calibrate actual M1
+ adc #55 ; first red tile x=48 - quantized phase after both setup HMOVEs
  ldx #3
  jsr Place
 RedPosDone
@@ -436,7 +442,7 @@ Reflect
  sta temp
  rts
 Palette
- byte $2e,$ce,$2e,$2e,$1e
+ byte $2e,$46,$2e,$2e,$1e
 Lag
  byte 30,24,18,12,6,0
 DriftX
