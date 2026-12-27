@@ -1,0 +1,57 @@
+From fc71a6cd443f5b485545c3d88ca8084d8aa2f729 Mon Sep 17 00:00:00 2001
+From: Dot <dot@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 17:46:02 +0100
+Subject: [PATCH] Render Hering bars exactly inside the four-line seams
+
+---
+ build.py | 17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/build.py b/build.py
+index 9558274..c7060d0 100644
+--- a/build.py
++++ b/build.py
+@@ -166,10 +166,12 @@ ChromaLast
+   s+=at(3,0x400)+data('Zero',[0]*224)+data('FineMotion',[((i^7)&15)*16 for i in range(0xf1,0x100)])+data('Gap',[0,0])+data('FineMotionFast',[((i^7)&15)*16 for i in range(0xf1,0x100)])+at(3,0x500)+data('Beam',[0]*180+[0x3e]*7+[0]*180)
+   s+="PulseFrame3 = $f680\n"
+   s+=at(3,0x670)+'ScatterEye\n lda (alien),y\n sta $02\n sta $1b\n lda LoSprite,x\n sta $1c\n lda (bolt),y\n sta $1d\n dey\n inx\n txa\n and #15\n cmp #8\n bne ScatterEye\n jmp RedExitA\n'
+-  # Hering-only seam coverage: keep complete red PF through the four
+-  # positioning rows. Ordinary Hering gaps need only clear PF1/PF2:
+-  # PF0 is always zero, and COLUPF is immaterial with no PF bits set.
+-  s+=at(3,0x68b)+'HeringGap\n lda (alien),y\n sta $02\n sta $1b\n lda (bolt),y\n sta $1d\n dey\n lda #0\n bit temp2\n bvs HeringHold\n sta $0e\n sta $0f\nHeringHold\n jmp GapContinue\n'
++  # Hering-only seam coverage: the odd, visually identical $0B white ink
++  # tags each preceding ray row. The first gap line sets COLUPF and PF1
++  # before their active deadlines. M0 enabling is moved later but before
++  # the leftmost legal player shot; PF2 is set before its active deadline.
++  # M1 is never enabled in Hering, so only M0/P1 needs collision sampling.
++  s+=at(3,0x68b)+'HeringGap\n lda (alien),y\n sta $02\n sta $1b\n lsr temp2\n bcc HeringClear\n lda #$46\n sta $08\n ldx #$ff\n stx $0e\n lda (bolt),y\n sta $1d\n stx $0f\n dey\n lda #0\n jmp HeringHit\n'
+   # Packed fine/coarse: HMOVE preloaded on preceding blank raster.
+   # Native calibration: RESP in HBLANK anchors x2; visible reset anchors 15*n-16.
+   packed=[]
+@@ -181,6 +183,7 @@ ChromaLast
+    packed.append(((-dx)&15)*16+n)
+   s+=at(3,0x6b0)+data('RedPack',packed)
+   s+="PulseFrame4 = $f6bc\n"
++  s+=at(3,0x6d8)+'HeringClear\n lda (bolt),y\n sta $1d\n dey\n lda #0\n sta $0e\n sta $0f\nHeringHit\n sta $1c\n sta $21\n bit $00\n bpl HeringNoHit\n lda band\n clc\n adc #1\n sta hit\nHeringNoHit\n jmp NoRedThreat\n'
+   s+=at(3,0x700)+data('SpiderPad',[0]*128)+data('HighSpider',[130, 69, 186, 124, 62, 251, 92, 38, 65, 130])+data('SpiderPadEnd',[0]*154)
+   s+="PulseFrame5 = $f824\n"
+   s+="PulseFrame6 = $f860\n"
+@@ -229,12 +232,12 @@ ChromaLast
+       if mode=='hering-red':
+        # Classical Hering rotated 90 degrees: two physical red straight
+        # horizontal bars are rendered solid, instead of raster-striped vertical bars.
+-       # Bars latch on the preceding scanline and fill their four positioning rows.
++       # Last ray line remains white; ignored ink bit0 tags the next four rows.
+        bar=yy in (35,75)
+        slopes=[-1.5,-.6,-.343,-.24,.24,.343,.6,1.5]
+        ray=any(abs(dy-m*dx)<=abs(m)*1.95+.13 for m in slopes) and (dx>=6 or abs(dy)<3)
+-       cells[u]=str(int(bar or ray))
+-       fg=0x46 if bar else 0x0a
++       cells[u]=str(int(ray))
++       fg=0x0b if bar else 0x0a
+       elif mode=='orbison-box':
+        box=False
+        for cx in (42,80):
+-- 
+2.56.1
+
