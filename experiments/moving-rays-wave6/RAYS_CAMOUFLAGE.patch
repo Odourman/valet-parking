@@ -1,0 +1,28 @@
+From 7c4096db81ea213c3a78ec6e893853330a291c4a Mon Sep 17 00:00:00 2001
+From: Dot <dot@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 17:20:17 +0100
+Subject: [PATCH] Match Moving Rays eye colors to exact center-band TIA values
+
+---
+ prep | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/prep b/prep
+index 445168c..74b3b1c 100644
+--- a/prep
++++ b/prep
+@@ -1129,9 +1129,9 @@ RaysHue
+  lda tick
+  and #$20
+  beq RaysPurple
+- lda #$de
++ lda #$da
+  bne RaysColor
+ RaysPurple
+- lda #$6e
++ lda #$66
+ RaysColor
+  jmp Color
+-- 
+2.56.1
+
