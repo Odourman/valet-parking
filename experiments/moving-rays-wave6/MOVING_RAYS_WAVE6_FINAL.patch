@@ -1,0 +1,499 @@
+diff --git a/build.py b/build.py
+index 3c46d02..c0f09ff 100644
+--- a/build.py
++++ b/build.py
+@@ -36,7 +36,7 @@ for b in range(4):
+    s+=data('CarsLeft'+str(j),[int(v[:8],2) for v in cars])+data('CarsRight'+str(j),[int(v[8:][::-1],2) for v in cars])
+   # HUD digit masks are both 3-bit; max index $77. The upper half
+   # of the former reversal table was unreachable.
+-  s+=data('Reverse',[int(f'{i:08b}'[::-1],2) for i in range(128)])
++  s+=data('Reverse',[int(f'{i:08b}'[::-1],2) for i in range(120)])
+   cover=[]
+   # Exact +4 CC on every protected rightward pass. The return is
+   # continuously distributed over 48 phase steps, rather than 32 steps
+@@ -63,7 +63,6 @@ RedFullPlace
+  clc
+  adc #6
+  jmp Place
+- ds Reverse+256-*,0
+ '''
+ 
+   s=s.replace('@digits',dig)
+@@ -71,9 +70,11 @@ RedFullPlace
+   for j in range(5):s+=data('digit'+str(j),[int(n[j]) for n in nums])
+  if b==2:
+   from cards import panels
+-  s+=panels(data,pf)
++  from rays import pack_title,renderer
++  s+=pack_title(panels(data,pf))
+   for name, values in (('RevScore',[int(f'{i:08b}'[::-1],2) for i in range(256)]),('ScorePF0',[(i&15)<<4 for i in range(256)]),('ScorePF1',[int(f'{i:08b}'[::-1],2)%16*16 for i in range(256)])):
+    s+=' align 256\n'+data(name,values)
++  s+=renderer(data,at)
+  if b==3:
+   line=' lda (alien),y\n sta $02\n sta $1b\n lda (bolt),y\n sta $1d\n dey\n'
+   s=s.replace('@line',line)
+diff --git a/play b/play
+index a9baa00..c234f85 100644
+--- a/play
++++ b/play
+@@ -76,7 +76,7 @@ InGame
+  dec rest
+  bne Resting
+  ldx wave
+- lda NextWave,x
++ lda NextWave6,x
+  sta wave
+  lda #0
+  sta rev
+@@ -381,7 +381,7 @@ LowSpider
+  dec dy
+ SpiderSeek
+  ldx wave
+- lda SpiderSpeed,x
++ lda SpiderSpeed6,x
+  tax
+ SpiderStep
+  lda dx
+@@ -450,7 +450,7 @@ DiveNow
+  sta spiderSide
+  beq SpiderSpawnLeft
+  ldx wave
+- lda SpiderRightEdge,x
++ lda SpiderRightEdge6,x
+  bne SpiderSpawn
+ SpiderSpawnLeft
+  lda #0
+@@ -465,7 +465,7 @@ SpiderSpawnContinue
+  jsr ThreatSound
+ Reload
+  ldx wave
+- lda Tempo,x
++ lda Tempo6,x
+  sec
+  sbc level
+  sbc level
+@@ -561,7 +561,7 @@ Fill
+  dex
+  bpl Fill
+  ldx wave
+- lda Tempo,x
++ lda Tempo6,x
+  cpx #4
+  bne SetupAttack
+  lda #44
+@@ -933,7 +933,7 @@ CaptureSpiderTarget
+  ldx wave
+  lda ship
+  clc
+- adc SpiderAim,x
++ adc SpiderAim6,x
+  sta spiderTarget
+  lda #0
+  sta spiderAge
+@@ -956,7 +956,7 @@ TacticalThreat
+  beq ShadowAttack
+  cmp #3
+  beq FormationAttack
+- jmp WoundedAttack
++ jmp RaysTactics
+ ExistingSource
+  ldx source
+  lda live,x
+@@ -1192,3 +1192,21 @@ LoomExtended
+  byte 1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1
+ BoltExtended
+  byte 1,2,2,3,4,4,3,3,2,2,1,1,1
++
++; New wave tables relocated together rather than shifting old program addresses.
++NextWave6
++ byte 4,2,0,1,5,3
++Tempo6
++ byte 112,101,72,92,75,82
++SpiderSpeed6
++ byte 3,3,4,3,4,4
++SpiderAim6
++ byte $ff,4,$ff,4,$ff,4
++SpiderRightEdge6
++ byte 143,152,143,152,143,152
++RaysTactics
++ cmp #5
++ bne RaysWounded
++ jmp ExistingSource
++RaysWounded
++ jmp WoundedAttack
+diff --git a/prep b/prep
+index 16903c9..445168c 100644
+--- a/prep
++++ b/prep
+@@ -78,7 +78,13 @@ PrepRow
+  cmp #2
+  beq Phantom
+  cmp #3
+- beq Tilt
++ bne NotTilt
++ jmp Tilt
++NotTilt
++ cmp #5
++ bne NotRays
++ jmp RaysMotion
++NotRays
+  jmp BossMotion
+ CafeMortarStyle
+  lda tick
+@@ -163,7 +169,6 @@ DriftStore
+  jmp CoverAdvance
+ RedPlace
+  jmp RedFullPlace
+- ds 3,$ea
+  ds 11-(*-DriftStore),$ea
+ Stamp
+  sta style,x
+@@ -204,6 +209,8 @@ Empty
+  lda wave
+  cmp #3
+  beq EmptyCafe
++ cmp #5
++ beq EmptyCafe
+  ; All five waves preserve their backdrop independently of the visible core.
+  ; Footsteps uses its formerly identical style 2, now zero sprite.
+  ; Duncker uses unchanged tile style and a black sprite in the black eye channel.
+@@ -257,6 +264,10 @@ Hue
+  lda Palette,y
+  cpy #2
+  beq MonoHue
++ cpy #5
++ bne NotRaysHue
++ jmp RaysHue
++NotRaysHue
+  cpy #4
+  bne Color
+  txa
+@@ -265,8 +276,6 @@ Hue
+  tay
+  lda BossColor,y
+  jmp Color
+- nop
+- nop
+ MonoHue
+  lda rev
+  cmp #30
+@@ -434,6 +443,11 @@ StaticInk
+  lda #0
+ SaveContour
+  sta temp2
++ lda wave
++ cmp #5
++ bne ExistingField
++ jmp jump2
++ExistingField
+  jmp jump3
+ Place
+  sta $02
+@@ -474,27 +488,17 @@ Split
+  lsr
+  tax
+  rts
+-Reflect
+- lda #96
+- sec
+- sbc temp
+- sta temp
+- rts
+ Palette
+- byte $2e,$ce,$48,$2e,$1e
++ byte $2e,$ce,$48,$2e,$1e,$de
+ Lag
+  byte 30,24,18,12,6,0
+ DriftX
+  ; Per-row full-screen red origin in four-CC phase steps, aligned with blue PF.
+  byte 12,31,22,33,16,27
+-BossX
+- byte 29,45,20,50,29,45
+ BossStyle
+  byte 11,22,12,14,23,13
+ ArchX
+  byte 3,16,44,32,6,36
+-PonzoX
+- byte 37,50,24,46,29,37
+ Pair
+  byte 0,0,84,84,168,168
+ 
+@@ -503,15 +507,12 @@ PhantomStyles
+ 
+ OpticalEmpty
+  jmp CafeHide
+- ds 4,$ea
+ CafeHide
+  lda #0
+  sta ink,x
+  lda #129
+  sta nx,x
+  jmp PrepNext
+-OpticalStyle
+- byte 16,17,16,17,16,17
+ 
+ BossMotion
+  lda BossTrackLo,x
+@@ -948,7 +949,6 @@ CafeStep
+  jsr TriangleX
+  sta temp
+  jmp CafeMortarStyle
+- ds 3,$ea
+ 
+ CafeBase
+  byte 0,128,24,152,48,176
+@@ -1112,3 +1112,26 @@ ShipHiddenCheck
+  cmp #61
+  bcc ShipArtReady
+  jmp BlankShip
++
++RaysMotion
++ lda clock
++ cpx #3
++ bcc RaysSlow
++ asl
++RaysSlow
++ clc
++ adc HuntPhase,x
++ jsr TriangleX
++ sta temp
++ lda #0
++ jmp Stamp
++RaysHue
++ lda tick
++ and #$20
++ beq RaysPurple
++ lda #$de
++ bne RaysColor
++RaysPurple
++ lda #$6e
++RaysColor
++ jmp Color
+diff --git a/rays.py b/rays.py
+new file mode 100644
+index 0000000..51ade3a
+--- /dev/null
++++ b/rays.py
+@@ -0,0 +1,208 @@
++from pathlib import Path
++def pack_title(s):
++ # Native title rows have 96 bytes and never index across a page.
++ # Two 96-byte arrays in each page preserve indexed timing.
++ parts=s.split(' align 256\n')
++ assert len(parts)==8, len(parts)
++ return parts[0]+''.join((' align 256\n' if i%2==0 else '')+z for i,z in enumerate(parts[1:]))
++def renderer(data,at):
++ f=Path('field').read_text()
++ # original title bank now hosts an independent kernel, entered only on physical wave 5.
++ s=at(2,0x800)+'''RaysPrep
++ clc
++ lda bolt+1
++ adc #7
++ sta bolt+1
++ clc
++ lda alien+1
++ adc #7
++ sta alien+1
++ clc
++ lda drop+1
++ adc #7
++ sta drop+1
++ lda phantomPtr+1
++ cmp #$f4
++ beq RaysHidden
++ lda phantomPtr
++ cmp #<Burst
++ bne RaysCraftPointer
++ lda #<RBurst
++ bne RaysArtLow
++RaysCraftPointer
++ lda #<RCraft
++RaysArtLow
++ sta phantomPtr
++ lda #$fd
++ bne RaysArtHigh
++RaysHidden
++ lda #$fb
++RaysArtHigh
++ sta phantomPtr+1
++ ldx #0
++ ldy #180
++RPrepPositionLoop
++ lda (alien),y
++ sta posArt,x
++ lda nx,x
++ clc
++ adc #3
++ sta posNX,x
++ tya
++ sec
++ sbc #20
++ tay
++ inx
++ cpx #6
++ bne RPrepPositionLoop
++ lda (alien),y
++ sta endArt
++RaysWaitV
++ lda $284
++ bne RaysWaitV
++ jmp RReadyField
++'''
++ hud=f[f.index('ReadyField\n'):f.index(' ldy #180\n')].replace('ReadyField','RReadyField').replace('HudLoop','RHudLoop')
++ # first band fixed pattern, no mirror, no PF holes after death
++ hud=hud[:hud.rindex(' sta $02')] + """ sta $02
++ sta $2a
++ lda #$de
++ sta $08
++ lda #$60
++ sta $09
++ lda #$f0
++ sta $0d
++ lda #$83
++ sta $0e
++ lda #$07
++ sta $0f
++ lda #0
++ sta $0a
++"""
++ s+=hud+''' ldy #180
++ jmp RFirstBand
++RNextBand
++ lda #$0e
++ lsr threatMask
++ bcc RNormalTint
++ lda side
++RNormalTint
++ sta $06
++RFirstBand
++ ldx band
++ lda ink,x
++ sta $07
++ sta $2c
++ lda (bolt),y
++ sec
++ sta $02
++ sta $1d
++ lda posArt,x
++ sta $1b
++ lda posNX,x
++RPosition
++ sbc #15
++ bcs RPosition
++ tax
++ lda RFine-$f1,x
++ sta $11
++ sta $21
++ ldx band
++ sta $02
++ sta $2a
++ dey
++ lda (bolt),y
++ sta $1d
++ lda (alien),y
++ sta $1b
++ dey
++ lda ink,x
++ beq RMask
++ lda #$ff
++RMask
++ sta temp
++ txa
++ and #1
++ asl
++ asl
++ asl
++ asl
++ tax
++RRow
++ lda RShape,x
++ and temp
++ sta spriteTemp
++ lda (alien),y
++ sta $02
++ sta $1b
++ lda RInkA,x
++ sta $08
++ lda RInkB,x
++ sta $09
++ lda spriteTemp
++ sta $1c
++ lda (bolt),y
++ sta $1d
++ dey
++ inx
++ txa
++ and #15
++ bne RRow
++ lda (alien),y
++ sta $02
++ sta $1b
++ lda (bolt),y
++ sta $1d
++ dey
++ lda #0
++ sta $1c
++ sta $21
++ bit $00
++ bpl RMiss
++ lda band
++ clc
++ adc #1
++ sta hit
++RMiss
++ lda (alien),y
++ sta $02
++ sta $1b
++ lda (bolt),y
++ sta $1d
++ dey
++ inc band
++ lda band
++ cmp #6
++ beq REndBands
++ jmp RNextBand
++'''
++ bay=f[f.index('EndBands\n lda fishFacing'):f.index('MonoNextBand\n')]
++ import re
++ for label in ['EndBands','ShipPos','Bay','BayWhite','BayTint','NoDive','Ground','FineMotionFast']:
++  bay=re.sub(r'\b'+label+r'\b','R'+label,bay)
++ bay=bay.replace('RFineMotionFast','RFine').replace(' lda #0\n sta $09\n lda endArt',' lda #0\n sta $09\n sta $08\n sta $0d\n sta $0e\n sta $0f\n lda endArt')
++ # Additional clears cannot precede position strobe. Clear on prior gap instead.
++ bay=bay.replace(' lda #0\n sta $09\n sta $08\n sta $0d\n sta $0e\n sta $0f\n lda endArt',' lda #0\n sta $09\n lda endArt')
++ bay=bay.replace('jmp jump0','jmp jump0')
++ # The bottom strip must be cleared in the preceding overscan gap. Position
++ # calculation is unchanged; second position line clears PF0 and Ray branch clears PF1/2.
++ bay=bay.replace(' sta $0d\n dey',' sta $0d\n sta $0e\n sta $0f\n dey',1)
++ bay=bay.replace(" lda shipWidth\n and #5\n beq RBay\n lda shipWidth\n sta $05"," lda shipWidth\n sta $05")
++ s+=bay
++ # Table positions separated from code, page aligned just as in bank3.
++ s+=at(2,0xb00)+data('RZero',[0]*241)+data('RFine',[((i^7)&15)*16 for i in range(0xf1,0x100)])
++ s+=at(2,0xc00)+data('RBeam',[0]*180+[0x3e]*7+[0]*180)
++ b=Path('field').read_text()
++ art=b[b.index('Craft\n ; original fish'):b.index('Burst\n ; symmetric')]
++ art=art.replace('Craft\n','RCraft\n',1)
++ burst=b[b.index('Burst\n ; symmetric'):].replace('Burst\n','RBurst\n',1)
++ s+=at(2,0xd80)+art+at(2,0xdc0)+burst
++ s+=at(2,0xe00)+data('RSpiderPad',[0]*128)+data('RHighSpider',[130,69,186,124,62,251,92,38,65,130])+data('RSpiderPadEnd',[0]*154)
++ s+=at(2,0xf24)+data('RGround',[0,0,0,0,0,0x86]+[0]*52)
++ # Original R2 palette ramps, opposite polarity. 16 interior + four
++ # shared boundary scanlines per band; no decorative color changes elsewhere.
++ green=[0xde,0xde,0xdc,0xdc]+[0xda]*8+[0xd4,0xd4,0xd2,0xd2]
++ purple=[0x60,0x60,0x62,0x62]+[0x66]*8+[0x6a,0x6a,0x6e,0x6e]
++ s+=data('RInkA',green+purple)+data('RInkB',purple+green)
++ s+=data('RShape',[0,0,0,0,24,60,126,219,219,126,60,24,0,0,0,0]*2)
++ return s
+diff --git a/title b/title
+index 5a5d0bf..f52357f 100644
+--- a/title
++++ b/title
+@@ -1,4 +1,9 @@
+ ; Bank 2. Two 40-cell panels: title and game over. No mode selection.
++ lda state
++ cmp #1
++ bne ExistingPanel
++ jmp RaysPrep
++ExistingPanel
+  lda #0
+  sta $0a
+  ldx state
