@@ -1,5 +1,5 @@
 state=$80
-reserved81=$81 ; former CALM mode byte, now never read or written after cold clear
+threatMask=$81 ; former unused CALM byte, precomputed band color mask
 tick=$82
 wave=$83
 level=$84
@@ -40,7 +40,7 @@ alien=$bc
 hud=$be
 right=$c8
 clock=$d2
-side=$d3
+side=$d3 ; tagged 0..5 firing row until next prep; then captured projectile hue
 lastup=$d4
 dir=$d5
 points=$d6

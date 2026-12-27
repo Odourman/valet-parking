@@ -125,6 +125,29 @@ ChromaLast
   s+=at(3,0x824)+data("PulseFrame5",[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 112, 112, 112, 112, 16, 16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 16, 112, 112, 112, 112, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
   s+=at(3,0x860)+data("PulseFrame6",[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 224, 224, 224, 32, 32, 32, 32, 0, 0, 0, 0, 32, 32, 32, 32, 224, 224, 224, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
   s+=at(3,0x89c)+data("PulseFrame7",[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 224, 224, 224, 32, 32, 32, 32, 32, 32, 224, 224, 224, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+  s+=at(3,0x8d8)+'''
+ChromaBand
+ lda #$2e
+ sta $07
+ ldx band
+ jmp ChromaStart
+ChromaHandoff
+ dey
+ lda phantomSecond
+ sta phantomPtr
+ lda phantomSecond+1
+ sta phantomPtr+1
+ lda #$0e
+ lsr threatMask
+ bcc HandoffTint
+ lda side
+HandoffTint
+ sta $06
+ jmp ChromaStart
+ChromaEnd
+ dey
+ jmp EndBands
+'''
   s+=at(3,0x900)
   table_rows=[]
   for j in range(16):

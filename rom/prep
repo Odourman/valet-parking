@@ -13,6 +13,19 @@
  beq Running
  jmp jump2
 Running
+ lda ry
+ beq CurrentShotHue
+ lda side
+ cmp #6
+ bcs CurrentShotHue
+ tax
+ lda ink,x ; still the completed image, before PrepRow overwrites it
+ and #$fe
+ bne CaptureShotHue
+ lda #$0e
+CaptureShotHue
+ sta side
+CurrentShotHue
  lda wave
  cmp #2
  bne PulsePointersReady
@@ -62,7 +75,7 @@ DriftReady
 Orange
  sta shipcolor
  lda pulse
- ora reserved81 ; cold-cleared invariant zero; retain original cycle phase
+ ora #0 ; no longer reads reused former CALM byte
  beq Full
  lda #0
  beq Mask
@@ -304,7 +317,7 @@ RedPosDone
  lda #$40
  sta $23
 RedMotionReady
- lda #$0e
+ jsr PrepareThreatMask
  sta $06
  lda #$10
  sta $04
@@ -717,3 +730,45 @@ FlashRank
  byte 0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3
  byte 0,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4
  byte 0,0,0,1,1,1,2,2,3,3,3,4,4,4,5,5
+
+; Color only bands intersecting the actual enemy shot, including two-raster
+; boundary margins. P0 and M0 share COLUP0: both may share hue within these bands.
+PrepareThreatMask
+ lda #0
+ sta threatMask
+ lda ry
+ beq TintWhite
+ lda side
+ bne TintScan
+TintWhite
+ lda #$0e
+ sta side
+TintScan
+ lda ry
+ beq TintDone
+ ldx #5
+TintLoop
+ lda ry
+ cmp TintLower,x
+ bcc TintNext
+ cmp TintUpper,x
+ bcs TintNext
+ lda TintBits,x
+ ora threatMask
+ sta threatMask
+TintNext
+ dex
+ bpl TintLoop
+TintDone
+ lda #$0e
+ lsr threatMask ; preload first band before visible field begins
+ bcc FirstTint
+ lda side
+FirstTint
+ rts
+TintLower
+ byte 153,133,113,93,73,53
+TintUpper
+ byte 183,163,143,123,103,83
+TintBits
+ byte 1,2,4,8,16,32

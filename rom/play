@@ -407,7 +407,8 @@ LiveSource
  sta pattern
  jmp DiveNow
 ShotNow
- ldx source
+ stx side ; X already holds source: same size and cycles as redundant LDX source.
+ ; Bank 1 resolves this tagged 0..5 index against the old displayed inks.
  ; nx is the same rendered core position from the just-completed frame.
  lda nx,x
  clc

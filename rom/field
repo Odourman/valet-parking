@@ -67,9 +67,16 @@ HudLoop
  sta $0a
  ldy #180
  cpx #2 ; X still contains wave after background lookup
- bne NextBand
+ bne FirstBand
  jmp ChromaBand
 NextBand
+ lda #$0e
+ lsr threatMask
+ bcc NormalTint
+ lda side
+NormalTint
+ sta $06
+FirstBand
  ldx band
  lda ink,x
  sta $07
@@ -190,9 +197,16 @@ Bay
  lda spriteTemp
  sta $02
  sta $1b
+ stx $09
+ beq BayWhite ; flags from lda spriteTemp before WSYNC preserved by stores
+ lda side
+ bne BayTint
+BayWhite
+ lda #$0e
+BayTint
+ sta $06
  lda temp2
  sta $1c
- stx $09
  lda (bolt),y
  sta $1d
  dey
@@ -226,11 +240,6 @@ NoDive
  ora danger
  sta danger
  jmp jump0
-ChromaBand
- lda #$2e
- sta $07
- ldx band
- jmp ChromaStart
 ChromaHandoffStub
  jmp ChromaHandoff
 ChromaEndStub
@@ -253,12 +262,12 @@ ChromaGapDraw
  lda temp2
  sta $08
  dey
- bit temp
- nop
- nop
- nop
- nop
- nop
+ lda #$0e
+ lsr threatMask
+ bcc ChromaTint
+ lda side
+ChromaTint
+ sta $06
  lda #0
  sta $08
  sta $0f
@@ -322,16 +331,6 @@ ChromaMiss
  sta $08
  sta $0f
  jmp ChromaGap19
-ChromaHandoff
- dey
- lda phantomSecond
- sta phantomPtr
- lda phantomSecond+1
- sta phantomPtr+1
- jmp ChromaStart
-ChromaEnd
- dey
- jmp EndBands
 
 Craft
  ; Fish Sluice frame A rotated counterclockwise, unmodified 8x8 silhouette, 3 lines per bit.
