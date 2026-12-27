@@ -131,8 +131,8 @@ ChromaLast
    vals=[]
    for i in range(24):
     bits='0'*20;fg=bg=0;core=[60,126,219,255,90,36,66,129]
-    if i in (1,2):
-     bits='10'*10;bg=0;fg=0x0c;core=[255]*8 if i==1 else [0]*8
+    if i in (1,2,15):
+     bits='10'*10;bg=0;fg=0x46 if i==15 else 0x0c;core=[0]*8 if i==2 else [255]*8
     if 3<=i<=6:
      # Alternating blue tile rows and a fully black eight-raster eye channel.
      # The same 4-cell periodic texture is repeated left-to-right, no mirror.
@@ -148,7 +148,7 @@ ChromaLast
      bits=''.join(cells);fg=0xc8;core=[231,195,153,60,60,153,195,231]
     if i in (9,10):
      bits='0'*20;fg=0;core=[231,195,153,60,60,153,195,231]
-    if i in (11,22,12,14,23,13,15):
+    if i in (11,22,12,14,23,13):
      # Six physical scanline segments; shape comes from user reference hering-red.
      import math
      band=[11,22,12,14,23,13].index(i) if i!=15 else 2
@@ -309,7 +309,7 @@ ScatterBase
      s+=data(group+label,vals[:112])+blocks[label]+f' ds {group}{label}+176-*,0\n'+data('Tail'+group+label,vals[176:])
     else:s+=data(group+label,vals)
  if b==3:
-  s+=data('PF0Style',[0,0x50,0x50,0x30,0x90,0xc0,0x60,0,0,0,0xa0]+[0]*13)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[0 if i==10 else (i&15)*16 for i in range(24)])
+  s+=data('PF0Style',[0,0x50,0x50,0x30,0x90,0xc0,0x60,0,0,0,0xa0]+[0]*4+[0x50]+[0]*8)+data('Backdrop',[0,0,100,0,0])+data('BorderMask',[0,0,0x30,0,0])+data('StyleOffset',[0 if i==10 else (i&15)*16 for i in range(24)])
  if b==3:
   s+=at(3,0xf40)+data("PulseFrame0",[0, 0, 0, 8, 28, 28, 28, 28, 28, 28, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 28, 28, 28, 28, 28, 28, 8, 0, 0, 0])
  if b==3:

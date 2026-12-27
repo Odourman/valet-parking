@@ -33,7 +33,11 @@ PulsePointersReady
  ; Optical frame is linked to the true eye movement phase.
  lda wave
  cmp #1
+ beq DriftExisting
+ cmp #0
  bne DriftReset
+ jmp FlashSchedule
+DriftExisting
  lda phase
  lsr
  lsr
@@ -42,12 +46,14 @@ PulsePointersReady
  sta driftPhaseHi
  lda #0
  sta driftLo
+ sta rev ; $DA is exclusive Footsteps RNG, clear at other waves
  jmp DriftReady
- ds 17,$ea
+ ds 8,$ea
 DriftReset
  lda #0
  sta driftLo
  sta driftPhaseHi
+ sta rev
 DriftReady
  lda #$3c
  ldx shield
@@ -86,11 +92,12 @@ Steps
  sta temp
 EvenStep
  txa
- and #2
- beq Narrow
- lda #1
+ ora #$80
+ cmp driftPhaseHi
+ bne StepsWhite
+ lda #15
  jmp Stamp
-Narrow
+StepsWhite
  lda #1
  jmp Stamp
 Induced
@@ -615,3 +622,98 @@ BossTrack5
  byte 1,0,1,0,1,2,2,0,0,0,1,1,2,0,1,2
  byte 3,5,7,9,9,10,10,12,13,15,16,18,20,21,22,24
  byte 25,25,27,25,27,28,30,31,29,29,30,30,30,31,33,31
+
+; Footsteps only: $E3 is a render-side latch (bit7 active, low bits prior row).
+; $E2 remains zero so Duncker's collision latch cannot leak into this wave.
+FlashSchedule
+ lda #0
+ sta driftLo
+ lda entry
+ ora rest
+ bne FlashReset
+ lda count
+ beq FlashReset
+ lda pulse
+ bne FlashNormal
+ lda clock
+ cmp #160
+ bcc FlashNormal
+ lda driftPhaseHi
+ bmi FlashDone
+ ; 8-bit maximal LFSR in formerly unused $DA. Choose an approximately
+ ; uniform rank among eligible live rows, excluding the previous row if possible.
+ lda rev
+ lsr
+ bcc FlashRng
+ eor #$b8
+FlashRng
+ sta rev
+ eor lo
+ eor ship
+ and #15
+ sta temp2
+ lda count
+ ldx driftPhaseHi
+ cpx #6
+ bcs FlashRankCount
+ ldy live,x
+ beq FlashRankCount
+ cmp #1
+ beq FlashRankCount
+ sec
+ sbc #1
+FlashRankCount
+ sec
+ sbc #1
+ asl
+ asl
+ asl
+ asl
+ ora temp2
+ tay
+ lda FlashRank,y
+ tay
+ ldx #0
+FlashFind
+ lda live,x
+ beq FlashNext
+ cpx driftPhaseHi
+ bne FlashEligible
+ lda count
+ cmp #1
+ bne FlashNext
+FlashEligible
+ dey
+ bmi FlashPick
+FlashNext
+ inx
+ cpx #6
+ bcc FlashFind
+ ; Defensive fallback only for impossible inconsistent count/live states.
+ jmp FlashReset
+FlashPick
+ txa
+ ora #$80
+ sta driftPhaseHi
+FlashDone
+ jmp DriftReady
+FlashReset
+ lda tick
+ ora #1
+ sta rev
+ lda #7
+ sta driftPhaseHi
+ jmp DriftReady
+FlashNormal
+ lda driftPhaseHi
+ and #7
+ sta driftPhaseHi
+ jmp DriftReady
+
+FlashRank
+ byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+ byte 0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1
+ byte 0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2
+ byte 0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3
+ byte 0,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4
+ byte 0,0,0,1,1,1,2,2,3,3,3,4,4,4,5,5

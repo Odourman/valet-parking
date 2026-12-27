@@ -144,6 +144,9 @@ Node
  beq IgnoreNode
  lda ink,x
  beq IgnoreNode
+ lda style,x
+ cmp #15 ; red Footsteps row was visibly shielded in completed raster
+ beq IgnoreNode
  lda #0
  sta shot
  lda live,x
