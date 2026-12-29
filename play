@@ -1,0 +1,1299 @@
+; Bank 0. Sample once in overscan. Collision bytes refer to the completed image.
+Update
+ lda flashMark
+ and #$f0
+ beq FlashAdvanceDone
+ lda flashMark
+ sec
+ sbc #$10
+ sta flashMark
+FlashAdvanceDone
+ inc tick
+ lda $282
+ eor #$ff
+ and #3
+ tax
+ eor prior
+ stx prior
+ and prior
+ and #1
+ beq NoReset
+ jmp NewGame
+NoReset
+ lda state
+ cmp #1
+ beq InGame
+ cmp #3
+ bne NoSelect
+ jmp FinalDeathDelay
+NoSelect
+ lda oldfire
+ bit $0c
+ bmi Released
+ ldx #1
+ stx oldfire
+ cmp #0
+ beq NewGame
+ jmp Done
+Released
+ lda #0
+ sta oldfire
+ jmp Done
+NewGame
+ ldx #3
+ stx wave
+ lda #0
+ sta level
+ sta lo
+ sta hi
+ sta shield
+ sta delay
+ sta sound
+ sta points
+ sta shepardPhase
+ sta flashMark
+ sta spiderTarget
+ sta pattern
+ sta fishFacing
+ lda tick
+ and #1
+ sta spiderSide
+ lda #1
+ sta state
+ lda #3
+ sta lives
+ lda #76
+ sta ship
+ jsr Setup
+ jmp Done
+InGame
+ lda rest
+ beq Active
+ dec rest
+ bne Resting
+ ldx wave
+ lda NextWave6,x
+ sta wave
+ lda #0
+ sta rev
+ ; A clear on the last life restores a second fish. Never exceed three.
+ lda lives
+ lsr
+ bne Next
+ inc lives
+Next
+ lda level
+ cmp #12
+ bcs Capped
+ inc level
+Capped
+ jsr Setup
+Resting
+ jmp Done
+Active
+ lda shield
+ beq Mortal
+ dec shield
+ lda shield
+ cmp #60
+ bne RespawnContinue
+ lda #76
+ sta ship
+ lda #0
+ sta fishFacing
+RespawnContinue
+ jmp Resolve
+Mortal
+ lda danger
+ beq Resolve
+ dec lives
+ lda #0
+ sta dy
+ sta ry
+ sta shot
+ sta spiderTarget
+ sta queuedThreat
+ sta flashMark
+ lda #104
+ sta shield
+ lda #158
+ sta attack
+ lda #28
+ sta sound
+ lda #8
+ sta tone
+ lda lives
+ bne Hurt
+ lda #3 ; terminal explosion, after twenty fields becomes GAME OVER
+ sta state
+ lda #12
+ sta virtualCue
+ lda #1
+ sta oldfire
+ jmp RecordBest ; preserve BEST before RESET can interrupt explosion
+Hurt
+ jmp Done
+Resolve
+ ; Enemy projectiles pass through every red obstacle. Player shot remains blocked.
+
+ jsr CheckSpiderShot
+ ldx hit
+ bne ResolveHit
+ jmp Move
+ResolveHit
+ cpx #8
+ bne NotRed
+ lda #0
+ sta shot
+ sta hit
+ jmp Move
+NotRed
+ cpx #7
+ bne Node
+ lda #0
+ sta shot
+ sta dy
+ lda #$25
+ jsr Score
+ jmp DiveChime
+Node
+ dex
+ lda live,x
+ beq IgnoreNode
+ lda ink,x
+ beq IgnoreNode
+ lda style,x
+ cmp #15 ; red Footsteps row was visibly shielded in completed raster
+ beq IgnoreNode
+ lda #0
+ sta shot
+ lda live,x
+ cmp #2
+ bne DestroyNode
+ dec live,x
+ lda #$05
+ jsr Score
+ lda #8
+ sta sound
+ lda #9
+ sta tone
+ jmp Move
+IgnoreNode
+ lda #0
+ sta hit
+ jmp Move
+DestroyNode
+ txa
+ ora #$50
+ sta flashMark
+ lda #0
+ sta live,x
+ cpx source
+ bne Standard
+ lda attack
+ cmp #32
+ bcs Standard
+ lda #$20
+ bne Award
+Standard
+ lda #$10
+Award
+ jsr Score
+ dec count
+ bne Chime
+ lda #$50
+ jsr Score
+ lda #0
+ sta dy
+ sta ry
+ sta spiderTarget
+ sta queuedThreat
+ sta shepardPhase
+ lda #24
+ sta rest
+ lda #26
+ sta sound
+ lda #12
+ sta tone
+ jmp Done
+DiveChime
+ lda #16
+ sta sound
+ lda #10
+ sta tone
+ jmp Move
+Chime
+ lda #10
+ sta sound
+ lda #4
+ sta tone
+Move
+ lda shield
+ cmp #60
+ bcc MoveVisible
+ jmp Fly
+MoveVisible
+ lda $280
+ asl
+ bcs NotRight
+ lda ship
+ cmp #140
+ bcs NotRight
+ adc #2
+ cmp #141
+ bcc StoreShipRight
+ lda #140
+StoreShipRight
+ sta ship
+ lda #0
+ sta fishFacing
+NotRight
+ lda $280
+ and #$40
+ bne NotLeft
+ lda ship
+ cmp #12
+ bcc NotLeft
+ sbc #2
+ cmp #11
+ bcs StoreShipLeft
+ lda #11
+StoreShipLeft
+ sta ship
+ lda #8
+ sta fishFacing
+NotLeft
+Firing
+ lda delay
+ beq Ready
+ dec delay
+Ready
+ lda shot
+ beq CanFire
+ clc
+ adc #5
+ cmp #179
+ bcc StoreShot
+ lda #0
+StoreShot
+ sta shot
+ jmp Fly
+CanFire
+ bit $0c
+ bmi Fly
+ lda delay
+ bne Fly
+ lda ship
+ clc
+ adc #6
+ sta sx
+ lda #32
+ sta shot
+ lda #12
+ sta delay
+ lda #18
+ sta points
+Fly
+ lda entry
+ beq March
+ dec entry
+ jmp Done
+March
+ inc clock
+ lda wave
+ beq FootOdds
+ lda clock
+ bne RouteStable
+ inc routeCycle
+RouteStable
+ lsr
+ bcc Step
+ lda level
+ cmp #6
+ bcs Step
+ lda wave
+ cmp #4
+ bne Lower
+ lda count
+ cmp #4
+ bcs Lower
+ jmp Step
+FootOdds
+ ; Fixed-point 57/256 CC per field; 0.195% above original
+ ; 3.333 stripe widths/sec. routeCycle is unused by Footsteps
+ ; and reset by Setup before all waves.
+ lda routeCycle
+ clc
+ adc #57
+ sta routeCycle
+ bcs Step
+ bcc Lower
+
+Step
+ lda dir
+ bne Back
+ inc phase
+PhaseForward
+ lda wave
+ cmp #2
+ bcs PhaseStandard
+ lda phase
+ cmp #128
+ jmp PhaseBound
+PhaseStandard
+ lda phase
+ cmp #96
+PhaseBound
+ bcc Lower
+ inc dir
+ bne Lower
+Back
+ dec phase
+PhaseBackward
+ lda phase
+ bne Lower
+ dec dir
+Lower
+ ; A real core-origin shot and a side spider never share the active P0 slot.
+ lda ry
+ beq MoveSpider
+ lda tick
+ lsr
+ lda ry
+ sbc #1 ; alternating 1/2 rasters, same collision geometry
+ bcs StoreEnemyShot
+ lda #0
+StoreEnemyShot
+ sta ry
+MoveSpider
+ ; Side-running spider: approach the fixed entry target, never track live ship.
+ lda dy
+ beq Threat
+ inc spiderAge
+ lda spiderAge
+ cmp #8
+ bcc SpiderSeek
+ lda dy
+ cmp #49
+ bcc LowSpider
+ sec
+ sbc #4
+ cmp #48
+ bcs StoreHighSpider
+ lda #48
+StoreHighSpider
+ sta dy
+ jmp SpiderSeek
+LowSpider
+ lda dy
+ cmp #35
+ bcc SpiderCommit
+ lda tick
+ and #1
+ bne SpiderSeek
+ dec dy
+SpiderSeek
+ ldx wave
+ lda SpiderSpeed6,x
+ tax
+SpiderStep
+ lda dx
+ cmp spiderTarget
+ beq Threat
+ bcc SpiderRight
+ dec dx
+ jmp SpiderNext
+SpiderRight
+ inc dx
+SpiderNext
+ dex
+ bne SpiderStep
+ jmp Threat
+ ; Preserve all downstream addresses (no cycles, unreachable after JMP).
+ ds 1,$ea
+SpiderCommit
+ dec dy
+Threat
+ dec attack
+ beq AttackNow
+ jmp Done
+AttackNow
+ lda ry
+ ora dy
+ beq FreeThreat
+ lda #8
+ sta attack
+ jmp Done
+FreeThreat
+ jmp TacticalThreat
+ ; Former unreachable padding: per-wave projectile origin correction.
+EnemyOriginShift
+ byte 0,4,3
+LiveSource
+ ; Footsteps: three real shots per spider; other waves retain two.
+ ; CPY clears carry only for physical wave 0. SBC then compares against
+ ; 4 there, 3 elsewhere. A/Y are overwritten before projectile use.
+ inc pattern
+ ldy wave
+ cpy #1
+ lda pattern
+ sbc #3
+ bcc ShotNow
+ lda #0
+ sta pattern
+ jmp DiveNow
+ShotNow
+ stx side ; X already holds source: same size and cycles as redundant LDX source.
+ ; Bank 1 resolves this tagged 0..5 index against the old displayed inks.
+ ; nx is the same rendered core position from the just-completed frame.
+ lda nx,x
+ clc
+ adc #14
+ sta rx
+ lda EnemyY,x
+ ldy wave
+ cpy #6
+ bne OldEnemyOrigin
+ lda GridEnemyY,x
+ jmp EnemyOriginReady
+OldEnemyOrigin
+ ; Wave 0..2: CPY leaves carry clear for indexed adjustment.
+ ; Camouflage eyes moved up 3 rasters; spawn touches the bottom of the eye.
+ cpy #3
+ bcs EnemyOriginReady
+ adc EnemyOriginShift,y
+EnemyOriginReady
+ sta ry
+ lda #9
+ ldx #2
+ jsr ThreatSound
+ jmp Reload
+DiveNow
+ ; Alternate from actual visible left/right screen edge. No interior spawn.
+ lda spiderSide
+ eor #1
+ sta spiderSide
+ beq SpiderSpawnLeft
+ ldx wave
+ lda SpiderRightEdge6,x
+ bne SpiderSpawn
+SpiderSpawnLeft
+ lda #0
+SpiderSpawn
+ jmp CaptureSpiderTarget
+ ds 1,$ea
+SpiderSpawnContinue
+ lda #170
+ sta dy
+ lda #14
+ ldx #7
+ jsr ThreatSound
+Reload
+ ldx wave
+ lda Tempo6,x
+ sec
+ sbc level
+ sbc level
+ ldx count
+ cpx #3
+ bcs Enough
+ sbc #10
+Enough
+ sta attack
+Choose
+ ldx source
+ inx
+ cpx #6
+ bcc Valid
+ ldx #0
+Valid
+ stx source
+ lda live,x
+ beq Choose
+Done
+ jsr Audio
+ lda flashMark
+ and #$f0
+ cmp #$50
+ beq DeathBeep
+ cmp #$20
+ beq DeathBeep
+ jmp WaitO
+DeathBeep
+ lda #12
+ sta $16
+ lda #5
+ sta $18
+ lda #3
+ sta $1a
+WaitO
+ jmp QueueOnset
+Frame
+ lda #2
+ sta $02
+ sta $00
+ sta $02
+ sta $02
+ sta $02
+ lda #0
+ sta $00
+ lda #45
+ sta $296
+ jmp jump1
+Boot
+ sei
+ cld
+ ldx #$ff
+ txs
+ lda #0
+Clear
+ sta 0,x
+ dex
+ bne Clear
+ lda #2
+ sta $01
+ jmp Frame
+Setup
+ lda #0
+ sta shot
+ sta dy
+ sta ry
+ sta rest
+ sta clock
+ sta dir
+ sta source
+ sta spiderTarget
+ sta pattern
+ sta routeCycle
+ sta queuedThreat
+ sta virtualCue
+ lda #48
+ sta phase
+ lda #48
+ sta entry
+ lda #6
+ sta count
+ ldx wave
+ lda WaveHP,x
+ jmp InitCores
+ ds 2,$ea
+InitCores
+ ldx #5
+Fill
+ sta live,x
+ dex
+ bpl Fill
+ ldx wave
+ cpx #6
+ bne NormalSetupCount
+ lda #0
+ sta live+5
+ sta live+4
+ lda #4
+ sta count
+NormalSetupCount
+ lda Tempo6,x
+ cpx #4
+ bne SetupAttack
+ lda #82
+SetupAttack
+ sta attack
+ lda #48
+ sta sound
+ lda #11
+ sta tone
+ rts
+; Ten bytes of obsolete wave tables: the relay's target rule.
+RaysTarget
+ cpx source
+ bne RaysGuardTarget
+ lda ship
+ sec
+ sbc #16
+ bcs RaysTargetReady
+ lda #0
+RaysTargetReady
+ rts
+EnemyY
+ byte 160,140,120,100,80,60
+; Guards use a phase-staggered triangular formation at two CC per field.
+RaysGuardTarget
+ ; Classic traveling formation for the guards; selected source still rushes the fish.
+ txa
+ asl
+ asl
+ asl
+ clc
+ adc clock
+ asl
+ bpl RaysGuardReturn
+ eor #$ff
+RaysGuardReturn
+ rts
+ ds 13-(*-RaysGuardTarget), $ea
+Score
+ sed
+ clc
+ adc lo
+ sta lo
+ lda hi
+ adc #0
+ sta hi
+ bcc Exact
+ lda #$99
+ sta hi
+ sta lo
+Exact
+ cld
+ rts
+ThreatSound
+ ldy sound
+ bne SoundBusy
+ sta sound
+ stx tone
+ rts
+SoundBusy
+ jmp QueueAttack
+Audio
+ lda #0
+ sta $19
+ sta $1a
+ lda points
+ beq MaxFx
+ dec points
+ ldx points
+ lda ShotPitch,x
+ sta $17
+ lda #12
+ sta $15
+ lda #2
+ sta $19
+MaxFx
+ lda sound
+ bne MaxPlayFx
+ ldx queuedThreat
+ beq MaxIdleJump
+ lda #0
+ sta queuedThreat
+ lda dy
+ ora ry
+ beq MaxDone
+ stx tone
+ lda #9
+ cpx #2
+ beq MaxDeferred
+ lda #14
+MaxDeferred
+ sta sound
+MaxPlayFx
+ dec sound
+ lda tone
+ cmp #2
+ bne MaxNotBolt
+ jmp BoltCue
+MaxNotBolt
+ cmp #7
+ bne MaxNotSpider
+ jmp SpiderContinuity
+MaxNotSpider
+ cmp #11
+ beq MaxShepard
+ cmp #12
+ bne MaxHarmonic
+MaxShepard
+ jmp ShepardCue
+MaxHarmonic
+ jmp HarmonicCue
+MaxIdleJump
+ jmp MaxIdle
+MaxDone
+ rts
+
+BoltCue
+ lda #12
+ sta $16
+ lda #6
+ sta $18
+ lda sound
+ lsr
+ lsr
+ clc
+ adc #1
+ sta $1a
+ rts
+
+SpiderContinuity
+ lda sound
+ cmp #9
+ bcs SpiderTone
+ cmp #5
+ bcc SpiderTone
+
+ lda #8
+ sta $16
+ lda #17
+ sta $18
+ lda #6
+ sta $1a
+ rts
+
+SpiderTone
+ lda #4
+ sta $16
+ lda #18
+ sta $18
+ lda #1
+ sta $1a
+ rts
+
+HarmonicCue
+ ldx #0
+ lda tone
+ cmp #8
+ bne HarmNotDeath
+ ldx #3
+ jmp HarmIndex
+HarmNotDeath
+ cmp #9
+ bne HarmNotChip
+ ldx #1
+ jmp HarmIndex
+HarmNotChip
+ cmp #10
+ bne HarmIndex
+ ldx #2
+HarmIndex
+ lda #12
+ sta $16
+
+ lda HarmonicHigh,x
+ sta $18
+ lda HarmonicAmp,x
+ sta $1a
+ lda points
+ cmp #16
+ bcs MaxHarmDone
+ lda #12
+ sta $15
+ lda HarmonicLow,x
+ sta $17
+ lda HarmonicAmp,x
+ sta $19
+MaxHarmDone
+ rts
+
+ShepardCue
+ ldx shepardPhase
+ inx
+ cpx #45
+ bcc ShepardPhaseOK
+ ldx #0
+ShepardPhaseOK
+ stx shepardPhase
+ lda #12
+ sta $16
+
+ lda ShepardHigh,x
+ sta $18
+ lda ShepardHighVol,x
+ sta $1a
+ lda points
+ cmp #16
+ bcs ShepardDone
+ lda #12
+ sta $15
+ lda ShepardLow,x
+ sta $17
+ lda ShepardLowVol,x
+ sta $19
+ShepardDone
+ rts
+
+MaxIdle
+ lda state
+ cmp #2
+ beq EndTail
+ cmp #1
+ bne IdleDone
+ lda dy
+ cmp #1
+ bcc CheckBoltLoom
+ cmp #49
+ bcs CheckBoltLoom
+ sec
+ sbc #1
+ tax
+ lda #4
+ sta $16
+ lda #20
+ sta $18
+ lda LoomExtended,x
+ sta $1a
+ rts
+CheckBoltLoom
+ lda ry
+ cmp #1
+ bcc IdleDone
+ cmp #53
+ bcs IdleDone
+ sec
+ sbc #1
+ lsr
+ lsr
+ tax
+ lda #12
+ sta $16
+ lda #8
+ sta $18
+ lda BoltExtended,x
+ sta $1a
+IdleDone
+ rts
+EndTail
+ lda virtualCue
+ beq IdleDone
+ dec virtualCue
+ lda #12
+ sta $15
+ sta $16
+
+ lda #11
+ sta $17
+ lda #7
+ sta $18
+ lda #2
+ sta $19
+ sta $1a
+ rts
+ShotPitch
+ byte 24,24,24,8,8,8,24,24,24,8,8,8,24,24,24,8,8,8
+HarmonicLow
+ byte 11,8,5,14
+HarmonicHigh
+ byte 7,5,3,9
+HarmonicAmp
+ byte 2,2,2,3
+ShepardLow
+ byte 31,31,31,31,31,29,29,29,29,29,27,27,27,27,27,25,25,25,25,25,23,23,23,23,23,21,21,21,21,21,19,19,19,19,19,17,17,17,17,17,15,15,15,15,15
+ShepardHigh
+ byte 15,15,15,15,15,14,14,14,14,14,13,13,13,13,13,12,12,12,12,12,11,11,11,11,11,10,10,10,10,10,9,9,9,9,9,8,8,8,8,8,7,7,7,7,7
+ShepardLowVol
+ byte 0,0,0,0,0,1,1,1,1,0,2,2,2,2,0,3,3,3,3,0,3,3,3,3,0,4,4,4,4,0,5,5,5,5,0,5,5,5,5,0,5,5,5,5,0
+ShepardHighVol
+ byte 5,5,5,5,0,5,5,5,5,0,5,5,5,5,0,4,4,4,4,0,4,4,4,4,0,3,3,3,3,0,3,3,3,3,0,1,1,1,1,0,0,0,0,0,0
+ShepardControlVol
+; Unreferenced former control-only table: preserve its 45-byte address span.
+QueueAttack
+ txa
+ ora #$80
+ sta queuedThreat
+ rts
+QueueOnset
+ lda queuedThreat
+ bpl QueueOnsetDone
+ and #$7f
+ sta queuedThreat
+ ; One short attack-onset cue in channel 0. Keep current channel 1
+ ; feedback and the original deferred complete threat cue.
+ lda #12
+ sta $15
+ lda #6
+ sta $17
+ lda #2
+ sta $19
+QueueOnsetDone
+ jmp GridWaitO
+ ; Former unused control padding and legacy ramp tables, 39 bytes.
+FinalDeathDelay
+ dec shield
+ lda shield
+ cmp #84
+ bne FinalDeathWait
+ lda #2
+ sta state
+RecordBest
+ lda hi
+ cmp bestHi
+ bcc FinalDeathWait
+ bne NewBest
+ lda lo
+ cmp bestLo
+ bcc FinalDeathWait
+NewBest
+ lda hi
+ sta bestHi
+ lda lo
+ sta bestLo
+ ds 24-(*-RecordBest),$ea
+FinalDeathWait
+ jmp Done
+
+CheckSpiderShot
+ lda dy
+ beq SpiderCheckDone
+ lda shot
+ beq SpiderCheckDone
+ lda wave
+ and #1
+ bne NarrowHitMask
+ lda sx
+ clc
+ adc #2
+ sec
+ sbc dx
+ bcc SpiderCheckDone
+ cmp #17
+ bcs SpiderCheckDone
+ tax
+ lda renderReflect
+ beq WideHitPlain
+ lda WideHitRev,x
+ jmp MaskReady
+WideHitPlain
+ lda WideHit,x
+ jmp MaskReady
+NarrowHitMask
+ lda sx
+ clc
+ adc #3
+ sec
+ sbc dx
+ bcc SpiderCheckDone
+ cmp #9
+ bcs SpiderCheckDone
+ tax
+ lda renderReflect
+ beq NarrowHitPlain
+ lda NarrowHitRev,x
+ jmp MaskReady
+NarrowHitPlain
+ lda NarrowHit,x
+MaskReady
+ sta temp
+ lda shot
+ clc
+ adc #6
+ sta temp2
+ ldx #9
+SpiderHitRow
+ txa
+ clc
+ adc dy
+ clc
+ adc #1
+ cmp shot
+ bcc SpiderHitNext
+ cmp temp2
+ bcc SpiderTestMask
+ beq SpiderTestMask
+ bcs SpiderHitNext
+SpiderTestMask
+ lda SpiderArt,x
+ and temp
+ bne SpiderHitFound
+SpiderHitNext
+ dex
+ bpl SpiderHitRow
+SpiderCheckDone
+ rts
+SpiderHitFound
+ lda #7
+ sta hit
+ rts
+SpiderArt
+ byte $82,$45,$ba,$7c,$3e,$fb,$5c,$26,$41,$82
+WideHit
+ byte $80,$80,$c0,$40,$60,$20,$30,$10,$18,$08,$0c,$04,$06,$02,$03,$01,$01
+WideHitRev
+ byte $01,$01,$03,$02,$06,$04,$0c,$08,$18,$10,$30,$20,$60,$40,$c0,$80,$80
+NarrowHit
+ byte $80,$c0,$60,$30,$18,$0c,$06,$03,$01
+NarrowHitRev
+ byte $01,$03,$06,$0c,$18,$30,$60,$c0,$80
+
+; Spawn-only gateway uses unused ROM, no extra stack or bank switch.
+CaptureSpiderTarget
+ sta dx
+ ldx wave
+ lda ship
+ clc
+ adc SpiderAim6,x
+ sta spiderTarget
+ lda #0
+ sta spiderAge
+ jmp SpiderSpawnContinue
+
+
+; AI decisions run in overscan, not the visible raster.
+; All five waves preserve one real threat slot and original projectile origin.
+TacticalThreat
+ lda pattern
+ cmp #2
+ beq LastThreat               ; Footsteps third shot, otherwise fixed-target spider
+ lda wave
+ beq ShieldAttack
+ cmp #1
+ beq LeadAttack
+ cmp #2
+ beq FormationAttack
+ cmp #3
+ beq ExistingSource
+ jmp RaysTactics
+ExistingSource
+ ldx source
+ bpl CheckSurvivor
+NextSurvivor
+ inx
+ cpx #6
+ bcc CheckSurvivor
+ ldx #0
+CheckSurvivor
+ lda live,x
+ beq NextSurvivor
+ jmp TacticalCommit
+ShieldAttack
+ ; Aim at a stationary player. With movement, retain the protected-rank preference.
+ lda pattern
+ bne DirectAttack
+ bit $280
+ bpl ShieldMoving
+ bvs DirectAttack
+ShieldMoving
+ lda driftPhaseHi ; always populated by FlashSchedule before attack is eligible
+ and #7
+ tax
+ cpx #6
+ bcs DirectAttack
+ lda live,x
+ beq DirectAttack
+ jmp TacticalCommit
+FormationAttack
+ ; Diagonal: keep rotating follow-up during lateral motion, aim instead if idle.
+ lda pattern
+ beq DirectAttack
+ bit $280
+ bpl ExistingSource
+ bvc ExistingSource
+ bmi DirectAttack
+LastThreat
+ ; Footsteps pattern 2 is a third bolt, not the spider.
+ lda wave
+ beq DirectAttack
+ jmp ExistingSource
+BossVolley
+ lda pattern
+ bne BossRotate
+ jmp WoundedAttack
+BossRotate
+ jmp ExistingSource
+ ds 30-(*-FormationAttack),$ea
+LeadAttack
+ ; Duncker uses coherent rightward optical reference; lead shots use actual eye positions.
+ ; Predict 20 clocks in direction of actual held joystick, not last facing.
+ lda ship
+ sec
+ sbc #8
+ sta temp
+ lda $280
+ and #$80
+ beq LeadRight
+ lda $280
+ and #$40
+ beq LeadLeft
+ lda temp
+ jmp LeadClamp
+LeadRight
+ lda temp
+ clc
+ adc #20
+ jmp LeadClamp
+LeadLeft
+ lda temp
+ sec
+ sbc #20
+ bcs LeadClamp
+ lda #0
+ beq LeadClamp
+DirectAttack
+ lda ship
+ sec
+ sbc #8
+RangeClamp
+ cmp #128
+ bcc RangeReady
+ lda #128
+RangeReady
+ sta temp
+ lda #$ff
+ sta temp2
+ ldy source
+ ldx #5
+RangeLoop
+ lda live,x
+ beq RangeNext
+ lda nx,x
+ sec
+ sbc temp
+ bpl RangePositive
+ eor #$ff
+ clc
+ adc #1
+RangePositive
+ cmp temp2
+ bcs RangeNext
+ sta temp2
+ txa
+ tay
+RangeNext
+ dex
+ bpl RangeLoop
+ tya
+ tax
+ jmp TacticalCommit
+WoundedAttack
+ ; A wounded Hering core receives 20-clock counterattack priority.
+ ; Candidate score still depends on real position, not merely HP.
+ lda ship
+ sec
+ sbc #8
+ sta temp
+ lda #$ff
+ sta temp2
+ ldy source
+ ldx #5
+WoundedLoop
+ lda live,x
+ beq WoundedNext
+ lda nx,x
+ sec
+ sbc temp
+ bpl WoundedPositive
+ eor #$ff
+ clc
+ adc #1
+WoundedPositive
+ pha
+ lda live,x
+ cmp #1
+ bne WoundedUnhurt
+ pla
+ sec
+ sbc #20
+ bcs WoundedCompare
+ lda #0
+ jmp WoundedCompare
+WoundedUnhurt
+ pla
+WoundedCompare
+ cmp temp2
+ bcs WoundedNext
+ sta temp2
+ txa
+ tay
+WoundedNext
+ dex
+ bpl WoundedLoop
+ tya
+ tax
+TacticalCommit
+ stx source
+ jmp LiveSource
+
+LeadClamp
+ cmp #128
+ bcc LeadTarget
+ lda #128
+LeadTarget
+ sta temp
+ lda #$ff
+ sta temp2
+ ldy source
+ ldx #5
+LeadLoop
+ lda live,x
+ beq LeadNext
+ lda nx,x
+ sec
+ sbc temp
+ bpl LeadPositive
+ eor #$ff
+ clc
+ adc #1
+LeadPositive
+ jmp LeadCompare
+ ; Former red-obstacle penalty was never executed (LeadPositive jumps over it).
+RaysWait
+ lda state
+ lsr
+ bcc RaysWaitDone
+ lda entry
+ bne RaysWaitDone
+ ldx #5
+RaysWaitLoop
+ lda live,x
+ beq RaysWaitNext
+ jsr RaysTarget
+ ldy #2
+ cpx source
+ bne RaysStep
+ iny
+RaysStep
+ cmp nx,x
+ beq RaysWaitNext
+ bcc RaysMoveLeft
+ inc nx,x
+ bne RaysMoved
+RaysMoveLeft
+ dec nx,x
+RaysMoved
+ dey
+ bne RaysStep
+RaysWaitNext
+ dex
+ bpl RaysWaitLoop
+RaysWaitDone
+ jmp GridTimer
+ ds 46-(*-RaysWait),$ea
+LeadCompare
+ cmp temp2
+ bcs LeadNext
+ sta temp2
+ txa
+ tay
+LeadNext
+ dex
+ bpl LeadLoop
+ tya
+ tax
+ jmp TacticalCommit
+
+; Looming cue extends to contact; no new state.
+LoomExtended
+ byte 1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1
+BoltExtended
+ byte 1,2,2,3,4,4,3,3,2,2,1,1,1
+
+; New wave tables relocated together rather than shifting old program addresses.
+NextWave6
+ byte 5,0,1,2,3,6,4 ; Cafe, diagonal, Drift, Footsteps, camouflage, grid, Hering
+Tempo6
+ byte 92,110,120,146,86,94,90
+SpiderSpeed6
+ byte 3,3,4,3,4,4,4
+SpiderAim6
+ byte $ff,4,$ff,4,$ff,4,$ff
+SpiderRightEdge6
+ byte 143,152,143,152,143,152,143
+GridEnemyY
+ byte 152,120,88,56,0
+RaysTactics
+ cmp #6
+ bne RaysOld
+ jmp GridTactics
+RaysOld
+ cmp #5
+ bne RaysWounded
+ jmp ExistingSource
+RaysWounded
+ jmp BossVolley
+ ds $f978-*,0

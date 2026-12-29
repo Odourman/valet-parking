@@ -1,0 +1,91 @@
+state=$80
+threatMask=$81 ; former unused CALM byte, precomputed band color mask
+tick=$82
+wave=$83
+level=$84
+lives=$85
+lo=$86
+hi=$87
+ship=$88
+shot=$89
+sx=$8a
+dy=$8b
+dx=$8c
+ry=$8d
+rx=$8e
+shield=$8f
+routeCycle=$90 ; alternate edge-expedition directions once per 256 active fields
+queuedThreat=$91 ; deferred projectile/spider cue, 0/2/7
+prior=$92
+bestLo=$93 ; persistent BCD record, old fire latch aliases gameplay-only delay on panels
+bestHi=$fc ; stack floor: SP=$fc minimum, pushes occupy only $fd..$ff
+oldfire=delay
+phase=$94
+entry=$95
+rest=$96
+attack=$97
+sound=$98
+tone=$99
+count=$9a
+band=$9b
+hit=$9c
+danger=$9d
+temp=$9e
+temp2=$9f
+nx=$a0
+style=$a6
+ink=$ac
+live=$b2
+bolt=$b8
+drop=$ba
+alien=$bc
+hud=$be
+right=$c8
+clock=$d2
+side=$d3 ; tagged 0..5 firing row until next prep; then captured projectile hue
+virtualCue=$d4 ; one short virtual-pitch tail after original game-over FX
+dir=$d5
+points=$d6
+source=$d7
+delay=$d8
+jump0=$ffc0
+jump1=$ffc6
+jump2=$ffcc
+jump3=$ffd2
+shipcolor=$d9
+rev=$da ; Footsteps red-row LFSR, previously unused RAM
+; $db–$de: no HUD scratch in gameplay; $dc–$de still alias BEST panel
+; through hud+30..34 ($dc..$e0). $db has no remaining source owner.
+shepardPhase=$df ; wave cue auditory staircase phase (audio only)
+pattern=$e0
+spiderTarget=$e1 ; fixed X anchor captured on side-entry spawn; former unused follow
+
+; Wave-2 visual phase only. $E2 low frame timer; $E3 bits 1..2 phase, bit 0 high timer.
+driftLo = $e2
+driftPhaseHi = $e3
+
+phantomPtr=$e4 ; reused as 2-byte fish-art pointer in Bay
+phantomSecond=$e6
+shipRenderPos=$e7 ; graphics only, original gameplay ship remains unchanged
+
+; Spider side alternates; GAME ONLY, seed from human start tick.
+spiderSide=$e8
+
+spiderAge=$e9 ; controller-update age; entry clip and horizontal introduction
+
+spriteTemp=$ea ; bank3 preload of core shape
+
+shipWidth=$eb ; prepared P1 size in Bay, former always-zero background
+
+renderReflect=$ec ; actual P0 reflection used by exact spider/shot collision
+
+endArt=$ed   ; P0 art at first fish positioning line; fixed timing
+posArt=$ee  ; six exact P0 first-band pixels, $EE..$F3
+posNX=$f4   ; six core positioning inputs compensated for 1-cycle faster load, $F4..$F9
+
+fishFacing=$fa ; 0 = original right pose; $08 = horizontal mirror left
+
+flashMark=$fb ; high nibble counts down from 5, low bits destroyed band; presentation only
+
+GridSelect=$ffde
+GridExit=$ffed

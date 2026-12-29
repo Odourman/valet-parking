@@ -1,0 +1,138 @@
+; Bank 2. Two 40-cell panels: title and game over. No mode selection.
+ lda state
+ and #1
+ beq ExistingPanel
+ jmp GridSelect
+ExistingPanel
+ lda #0
+ sta $0a
+ ldx state
+ beq TitlePanel
+ jsr PackGameOver
+ ldx #48
+ lda #72
+ sta temp
+ lda #0
+ sta temp2
+ beq TitleWait
+TitlePanel
+ ldx #0
+ lda #48
+ sta temp
+TitleWait
+ lda $284
+ bne TitleWait
+ sta $01
+ cpx #48
+ bcs GamePre
+ jmp Row
+GamePre
+ ldy #3
+ bne PreRepeatRow
+
+PreRow
+ ldy #4
+PreRepeatRow
+ sta $02
+ lda Tint,x
+ sta $08
+ lda Panel0,x
+ sta $0d
+ lda Panel1,x
+ sta $0e
+ lda Panel2,x
+ sta $0f
+ bit temp
+ nop
+ nop
+ lda Panel3,x
+ sta $0d
+ lda Panel4,x
+ sta $0e
+ lda Panel5,x
+ sta $0f
+ dey
+ bne PreRepeatRow
+ inx
+ cpx temp
+ bne PreRow
+ ; Game over replaces five static rows, each 4 physical rasters.
+ ldy temp2
+ScoreRow
+ ldx #4
+ScoreRepeat
+ sta $02
+ lda #0
+ sta $0d
+ sta $0e
+ lda hud,y
+ sta $0f
+ lda #$ae
+ sta $08
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ nop
+ lda right,y
+ sta $0d
+ lda right+5,y
+ sta $0e
+ lda #0
+ sta $0f
+ dex
+ bne ScoreRepeat
+ iny
+ cpy #5
+ bne NotFirstScoreDone
+ jmp FirstScoreDone
+NotFirstScoreDone
+ cpy #35
+ bne ScoreRow
+ sta $02
+ lda #0
+ sta $08
+ lda #96
+ sta temp
+ ldx #89
+ bne Row
+Row
+ ldy #4
+RepeatRow
+ sta $02
+ lda Tint,x
+ sta $08
+ lda Panel0,x
+ sta $0d
+ lda Panel1,x
+ sta $0e
+ lda Panel2,x
+ sta $0f
+ bit temp
+ nop
+ nop
+ lda Panel3,x
+ sta $0d
+ lda Panel4,x
+ sta $0e
+ lda Panel5,x
+ sta $0f
+ dey
+ bne RepeatRow
+ inx
+ cpx temp
+ bne Row
+PanelDone
+ sta $02
+ lda #2
+ sta $01
+ lda #35
+ sta $296
+ lda #0
+ sta $0d
+ sta $0e
+ sta $0f
+ jmp jump0
