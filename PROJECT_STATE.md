@@ -1,5 +1,18 @@
 # Current project state
 
+## 2026-12-29 – FISHSPOTTING BALANCE I
+
+**Latest test candidate, awaiting independent Verification and owner playtest. No merge or release approval.**
+
+- [Candidate branch dot/balance-i](https://github.com/Odourman/valet-parking/tree/dot/balance-i) ([publication commit 4b9ff09](https://github.com/Odourman/valet-parking/commit/4b9ff09ca63e10c66ab261a445fe206a65a8a893)). The ten source blobs match the original local commit `ea5796fec40f8a166905c1fe8e3a8d27d2d5a983` byte for byte. Original ancestry is in the Drive bundle.
+- [Delivery report and independent review assignment](https://github.com/Odourman/valet-parking/blob/dot/balance-i/FISHSPOTTING_BALANCE_I.md).
+- [Drive delivery folder](https://drive.google.com/drive/folders/1uLgwxbT6DMd2PbuJjXrTM2rvUBPoEqJC) with ROM, video, evidence ZIP, Git bundle and patch.
+- Candidate ROM SHA-256 `984648eb42924b353c332b4036e3ae73ed35d0938018070656ba13c2e11e9127`, verified on Drive. 16 KiB F6 NTSC.
+- Previous HEALTH OPTIMIZATION I retained unchanged at [Drive](https://drive.google.com/drive/folders/12CYK5nmRl9XgAfqBmsXczdEWg35rWSo2), ROM SHA-256 `42d6b7bcbfa399fbe619274709fb155a986094f82af1e113a7c3f06984b5138a`.
+- Actual toolchain SMOKE_PASS, reproducible candidate build, paired input test evidence and complete seven-wave demo. Independent verification and physical/human testing outstanding. Candidate is intended to be more forgiving than typical classic Atari shooters. No new warning audio.
+
+## Historical authorization and initial state (2026-12-26)
+
 Date: 2026-12-26
 
 ## Owner decisions
